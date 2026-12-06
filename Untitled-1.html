@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WinCut Clean Studio — удаление фона записи · экспорт .mp4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cobalt:#1b2fd6; --cobalt-deep:#0a1e8f; --peri:#7f9cf5; --sea:#0e7f86; --cliff:#3f8f3f;
+  --acid:#2fbf71; --amber:#ffb020; --danger:#e5484d; --info:#22c3e6; --magenta:#d648c8;
+  --bg:#070b1c; --bg2:#0b1230; --surface:#101a3d; --surface2:#16224e; --overlay:#1b2a5e;
+  --line:#26356e; --line2:#33459a; --text:#eef2ff; --muted:#93a0d6; --scrim:rgba(4,7,20,.72);
+  --thumb:#3346c8; --thumb-hi:#5a6dff; --track:#0c1330;
+  --r:14px; --shadow:0 18px 50px rgba(3,6,24,.55);
+}
+body.light{
+  --bg:#eef1fb; --bg2:#e4e9fa; --surface:#ffffff; --surface2:#f2f5ff; --overlay:#ffffff;
+  --line:#c9d2f0; --line2:#a9b6e8; --text:#101736; --muted:#5a679c; --scrim:rgba(240,243,255,.8);
+  --track:#dde4f8; --shadow:0 18px 44px rgba(40,60,140,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Manrope',system-ui,'Segoe UI',sans-serif; background:var(--bg); color:var(--text);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(27,47,214,.34), transparent 60%),
+    radial-gradient(800px 500px at 96% 4%, rgba(14,127,134,.26), transparent 62%),
+    radial-gradient(700px 600px at 70% 110%, rgba(214,72,200,.14), transparent 60%),
+    linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--track);border-radius:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--thumb),var(--cobalt-deep));border-radius:8px;border:2px solid var(--track)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--thumb-hi),var(--thumb))}
+*{scrollbar-width:thin;scrollbar-color:var(--thumb) var(--track)}
+
+header{
+  position:fixed; top:0; left:0; right:0; height:60px; z-index:50; display:flex; align-items:center; gap:14px;
+  padding:0 18px; background:color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+.logo .mark{
+  width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:15px;
+  background:linear-gradient(135deg,var(--cobalt) 0%,var(--sea) 100%);
+  box-shadow:0 0 0 1px var(--line2),0 6px 18px rgba(27,47,214,.45);
+}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.4px}
+.badge{font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--peri);background:var(--surface2)}
+.badge.ok{color:var(--acid);border-color:color-mix(in srgb,var(--acid) 45%,var(--line))}
+.spacer{flex:1}
+.btn{
+  font:inherit;font-weight:700;font-size:13px;color:var(--text);cursor:pointer;border-radius:10px;
+  border:1px solid var(--line2);background:var(--surface2);padding:9px 14px;display:inline-flex;align-items:center;gap:8px;
+  transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(10,20,80,.35);background:var(--overlay)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(135deg,var(--cobalt),var(--cobalt-deep));border-color:var(--thumb-hi);color:#fff;box-shadow:0 8px 24px rgba(27,47,214,.4)}
+.btn.primary:hover{box-shadow:0 12px 30px rgba(27,47,214,.55)}
+.btn.danger{border-color:color-mix(in srgb,var(--danger) 55%,var(--line));color:var(--danger)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn .dot{width:8px;height:8px;border-radius:50%;background:var(--acid);box-shadow:0 0 10px var(--acid)}
+
+main{position:relative;z-index:1;height:100%;padding:74px 16px 14px;display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:14px}
+.stagecol{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.stage{
+  position:relative;flex:1;min-height:260px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);
+  background:#04060f;box-shadow:var(--shadow);
+}
+body.light .stage{background:#0a0f22}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cleanCanvas{z-index:2}
+.splitbar{
+  position:absolute;top:0;bottom:0;width:3px;z-index:5;background:linear-gradient(180deg,var(--peri),var(--cobalt));
+  cursor:ew-resize;box-shadow:0 0 14px rgba(127,156,245,.8);
+}
+.splitbar .grip{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;
+  background:var(--cobalt);border:2px solid #fff;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;
+  box-shadow:0 6px 18px rgba(0,0,0,.5);
+}
+.tag{position:absolute;z-index:6;top:10px;font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 9px;border-radius:7px;background:var(--scrim);border:1px solid var(--line2);color:var(--text);backdrop-filter:blur(6px)}
+.tag.left{left:10px}.tag.right{right:10px;color:var(--acid)}
+.transport{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:var(--r);border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+}
+.transport .time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--peri);min-width:118px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:var(--track);outline:none;flex:1;min-width:60px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,var(--thumb-hi),var(--cobalt));border:2px solid #fff;box-shadow:0 2px 10px rgba(27,47,214,.6);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--thumb-hi);border:2px solid #fff;cursor:pointer}
+.scenes{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.chip{
+  flex:0 0 auto;font-size:12px;font-weight:700;padding:7px 11px;border-radius:999px;cursor:pointer;border:1px solid var(--line2);
+  background:var(--surface2);color:var(--muted);transition:all .12s ease;
+}
+.chip:hover{color:var(--text);border-color:var(--thumb-hi)}
+.chip.on{background:linear-gradient(135deg,var(--cobalt),var(--sea));color:#fff;border-color:var(--thumb-hi)}
+.chip .t{font-family:'JetBrains Mono',monospace;font-weight:400;opacity:.75;margin-left:6px;font-size:10px}
+
+.panel{
+  border:1px solid var(--line);border-radius:var(--r);background:color-mix(in srgb,var(--surface) 92%,transparent);
+  overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow);
+}
+.panel h2{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.panel h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ctl label{font-size:12.5px;font-weight:700;color:var(--text)}
+.ctl .val{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--peri);background:var(--surface2);border:1px solid var(--line);padding:2px 7px;border-radius:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select,input[type=color]{
+  font:inherit;font-size:12.5px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line2);
+  border-radius:9px;padding:7px 9px;width:100%;outline:none;
+}
+input[type=color]{padding:2px;height:34px;cursor:pointer}
+select:focus,input:focus{border-color:var(--thumb-hi)}
+.switch{position:relative;width:40px;height:22px;flex:0 0 auto;cursor:pointer}
+.switch input{opacity:0;width:0;height:0}
+.switch .sl{position:absolute;inset:0;border-radius:999px;background:var(--track);border:1px solid var(--line2);transition:.15s}
+.switch .sl::before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.15s}
+.switch input:checked + .sl{background:linear-gradient(135deg,var(--cobalt),var(--sea));border-color:var(--thumb-hi)}
+.switch input:checked + .sl::before{transform:translateX(18px);background:#fff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions .wide{grid-column:1/-1}
+.note{font-size:11.5px;line-height:1.5;color:var(--muted);border-left:3px solid var(--sea);padding:6px 10px;background:var(--surface2);border-radius:0 8px 8px 0}
+.result{border:1px solid color-mix(in srgb,var(--acid) 45%,var(--line));border-radius:12px;padding:12px;background:color-mix(in srgb,var(--acid) 8%,var(--surface2));display:none;flex-direction:column;gap:8px}
+.result.show{display:flex;animation:pop .3s ease}
+.result .fn{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--acid);word-break:break-all}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.progress{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:8;background:rgba(0,0,0,.4);display:none}
+.progress.show{display:block}
+.progress .bar{height:100%;width:0;background:linear-gradient(90deg,var(--acid),var(--info));box-shadow:0 0 12px var(--acid);transition:width .1s linear}
+.exportline{display:none;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.exportline.show{display:flex}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--acid);animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.toast{
+  padding:11px 14px;border-radius:12px;font-size:12.5px;font-weight:600;border:1px solid var(--line2);
+  background:var(--overlay);color:var(--text);box-shadow:var(--shadow);animation:pop .25s ease;border-left:4px solid var(--info);
+}
+.toast.ok{border-left-color:var(--acid)} .toast.warn{border-left-color:var(--amber)} .toast.err{border-left-color:var(--danger)}
+.drop{
+  position:fixed;inset:0;z-index:80;display:none;place-items:center;background:var(--scrim);backdrop-filter:blur(6px);
+}
+.drop.show{display:grid}
+.drop .box{border:2px dashed var(--thumb-hi);border-radius:20px;padding:46px 60px;font-size:18px;font-weight:800;color:var(--peri);background:var(--surface)}
+.entrance{animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (max-width:980px){
+  body{overflow:auto}
+  main{grid-template-columns:1fr;height:auto;padding-top:70px}
+  .stage{min-height:46vw}
+  .panel{overflow:visible}
+  header{gap:8px;padding:0 10px}
+  .badge.hide-m{display:none}
+}
+</style>
+</head>
+<body>
+<header class="entrance">
+  <div class="logo"><div class="mark">✂</div><div>WinCut Clean Studio<small>удаление фона записи · только окно программы</small></div></div>
+  <span class="badge hide-m">H.264 · MP4</span>
+  <span class="badge ok hide-m" id="srcBadge">источник: демо-реконструкция</span>
+  <div class="spacer"></div>
+  <button class="btn" id="loadBtn">📂 Загрузить запись</button>
+  <input type="file" id="fileInput" accept="video/*" hidden>
+  <button class="btn" id="themeBtn" title="Тема">🌓</button>
+  <button class="btn primary" id="exportBtn"><span class="dot"></span>Экспорт .mp4</button>
+</header>
+
+<main>
+  <section class="stagecol entrance" style="animation-delay:.08s">
+    <div class="stage" id="stage">
+      <canvas id="origCanvas"></canvas>
+      <canvas id="cleanCanvas"></canvas>
+      <div class="splitbar" id="splitbar"><div class="grip">⇔</div></div>
+      <span class="tag left">ОРИГИНАЛ · фон рабочего стола</span>
+      <span class="tag right">РЕЗУЛЬТАТ · только WinCut</span>
+      <div class="progress" id="prog"><div class="bar" id="progBar"></div></div>
+    </div>
+    <div class="transport">
+      <button class="btn" id="playBtn" style="padding:8px 12px">⏸</button>
+      <span class="time" id="timeLbl">00:06.50 / 00:55.00</span>
+      <input type="range" id="scrub" min="0" max="55" step="0.05" value="6.5">
+      <button class="btn" id="loopBtn" style="padding:8px 12px" title="Повтор">🔁</button>
+    </div>
+    <div class="scenes" id="scenes"></div>
+    <div class="exportline" id="exportLine"><div class="spin"></div><span id="exportMsg">Кодирование H.264…</span><button class="btn danger" id="cancelBtn" style="padding:5px 10px">Отмена</button></div>
+  </section>
+
+  <aside class="panel entrance" style="animation-delay:.16s">
+    <h2>Область окна WinCut</h2>
+    <div class="grid2">
+      <div class="ctl"><div class="row"><label>X</label><span class="val" id="vX">556</span></div><input type="range" id="cX" min="0" max="1900" step="2" value="556"></div>
+      <div class="ctl"><div class="row"><label>Y</label><span class="val" id="vY">240</span></div><input type="range" id="cY" min="0" max="1060" step="2" value="240"></div>
+      <div class="ctl"><div class="row"><label>Ширина</label><span class="val" id="vW">800</span></div><input type="range" id="cW" min="64" max="1920" step="2" value="800"></div>
+      <div class="ctl"><div class="row"><label>Высота</label><span class="val" id="vH">600</span></div><input type="range" id="cH" min="64" max="1080" step="2" value="600"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="detectBtn">🎯 Определить окно</button>
+      <button class="btn" id="presetBtn">↺ Пресет WinCut</button>
+    </div>
+    <div class="ctl"><div class="row"><label>Убрать водяной знак Bandicam</label><label class="switch"><input type="checkbox" id="wmTgl" checked><span class="sl"></span></label></div></div>
+
+    <h2>Фон и оформление</h2>
+    <div class="ctl"><div class="row"><label>Подложка</label></div>
+      <select id="bgSel">
+        <option value="studio">Студийный градиент (кобальт → море)</option>
+        <option value="blur">Размытый исходник</option>
+        <option value="dark">Тёмная панель</option>
+        <option value="light">Светлая панель</option>
+        <option value="checker">Шахматка (прозрачность)</option>
+        <option value="solid">Свой цвет</option>
+      </select>
+    </div>
+    <div class="ctl"><div class="row"><label>Цвет подложки</label><span class="val" id="vCol">#0e1630</span></div><input type="color" id="bgCol" value="#0e1630"></div>
+    <div class="ctl"><div class="row"><label>Отступ вокруг окна</label><span class="val" id="vPad">28</span></div><input type="range" id="pad" min="0" max="120" step="2" value="28"></div>
+    <div class="ctl"><div class="row"><label>Скругление углов</label><span class="val" id="vRad">14</span></div><input type="range" id="rad" min="0" max="60" step="1" value="14"></div>
+    <div class="ctl"><div class="row"><label>Тень окна</label><label class="switch"><input type="checkbox" id="shTgl" checked><span class="sl"></span></label></div></div>
+    <div class="ctl"><div class="row"><label>Сила тени</label><span class="val" id="vSh">26</span></div><input type="range" id="shBlur" min="0" max="80" step="2" value="26"></div>
+
+    <h2>Обрезка по времени</h2>
+    <div class="ctl"><div class="row"><label>Начало, с</label><span class="val" id="vIn">6.0</span></div><input type="range" id="tIn" min="0" max="55" step="0.1" value="6"></div>
+    <div class="ctl"><div class="row"><label>Конец, с</label><span class="val" id="vOut">52.0</span></div><input type="range" id="tOut" min="0" max="55" step="0.1" value="52"></div>
+    <div class="note">Автообрезка оставлена 6.0–52.0 с: до и после этого интервала в кадре Проводник и Bandicam, а не WinCut.</div>
+
+    <h2>Параметры экспорта</h2>
+    <div class="grid2">
+      <div class="ctl"><div class="row"><label>Масштаб</label></div><select id="scaleSel"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></div>
+      <div class="ctl"><div class="row"><label>Частота кадров</label></div><select id="fpsSel"><option value="12">12 fps</option><option value="24" selected>24 fps</option><option value="30">30 fps</option></select></div>
+    </div>
+    <div class="ctl"><div class="row"><label>Битрейт (качество)</label><span class="val" id="vQ">6 Мбит/с</span></div><input type="range" id="qual" min="2" max="14" step="1" value="6"></div>
+    <div class="actions">
+      <button class="btn" id="randBtn">🎲 Случайный стиль</button>
+      <button class="btn danger" id="resetBtn">Сброс</button>
+      <button class="btn primary wide" id="exportBtn2">⬇ Скачать исправленное видео .mp4</button>
+    </div>
+    <div class="result" id="result">
+      <div class="fn" id="resName"></div>
+      <div style="font-size:11.5px;color:var(--muted)" id="resMeta"></div>
+      <button class="btn" id="redownload">⬇ Скачать снова</button>
+    </div>
+    <div class="note">Демо-источник — покадровая реконструкция вашей записи (55 с). Для точного результата загрузите исходный файл записи кнопкой сверху: конвейер обрезки и кодирования тот же.</div>
+  </aside>
+</main>
+
+<div class="drop" id="drop"><div class="box">Отпустите видео — фон будет удалён</div></div>
+<div class="toasts" id="toasts"></div>
+<video id="fileVideo" muted playsinline style="display:none"></video>
+
+<script>
+"use strict";
+/* ============================== STATE ============================== */
+const SRC_W=1920, SRC_H=1080, WIN={x:556,y:240,w:800,h:600};
+const S={
+  t:6.5, playing:true, loop:true, split:56, source:"demo", duration:55,
+  crop:{...WIN}, pad:28, rad:14, shadow:true, shBlur:26,
+  bg:"studio", bgCol:"#0e1630", scale:1, fps:24, qual:6,
+  tIn:6, tOut:52, wm:true
+};
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const even=v=>Math.max(2,Math.round(v/2)*2);
+const fmt=t=>{const m=Math.floor(t/60),s=t%60;return String(m).padStart(2,"0")+":"+s.toFixed(2).padStart(5,"0");};
+function toast(msg,kind="ok"){const d=document.createElement("div");d.className="toast "+kind;d.textContent=msg;$("toasts").appendChild(d);setTimeout(()=>{d.style.opacity="0";d.style.transition="opacity .3s";setTimeout(()=>d.remove(),320);},3600);}
+
+/* ============================== DEMO SOURCE (reconstruction of the recording) ============================== */
+function mkCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+function rr(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+const wallpaper=(()=>{const c=mkCanvas(SRC_W,SRC_H),x=c.getContext("2d");
+  const sea=x.createLinearGradient(700,0,1920,1080);sea.addColorStop(0,"#0d7d8c");sea.addColorStop(.5,"#0a5a70");sea.addColorStop(1,"#083a50");
+  x.fillStyle=sea;x.fillRect(0,0,1920,1080);
+  x.strokeStyle="rgba(255,255,255,.5)";for(let i=0;i<160;i++){const px=760+((i*137)%1160),py=((i*211)%1080);x.lineWidth=1+((i*7)%3);x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+30,py+6,px+70,py+2);x.stroke();}
+  x.fillStyle="#e8d9b0";x.beginPath();x.moveTo(380,1080);x.quadraticCurveTo(700,830,1080,1010);x.lineTo(1080,1080);x.closePath();x.fill();
+  const cliff=x.createLinearGradient(0,0,760,1080);cliff.addColorStop(0,"#4d9a44");cliff.addColorStop(.6,"#2f6f2e");cliff.addColorStop(1,"#1d4a20");
+  x.fillStyle=cliff;x.beginPath();x.moveTo(0,0);x.lineTo(620,0);x.quadraticCurveTo(760,300,640,560);x.quadraticCurveTo(560,800,700,1080);x.lineTo(0,1080);x.closePath();x.fill();
+  x.fillStyle="rgba(20,50,20,.35)";for(let i=0;i<420;i++){const px=(i*97)%700,py=(i*173)%1080;x.fillRect(px,py,3,3);}
+  x.fillStyle="#8a8f96";x.beginPath();x.moveTo(520,0);x.lineTo(700,0);x.quadraticCurveTo(760,220,690,420);x.lineTo(560,300);x.closePath();x.fill();
+  return c;})();
+
+const icons=(()=>{const c=mkCanvas(SRC_W,SRC_H),x=c.getContext("2d");
+  const names=["main_generator","pnlcoone","Termal Menu","00-01","04Schiputi","PDF24","didaDocu","DUALCom","Git Bash","v2rayTun","PDF24 Creator","1C Предприя","Formatu","mina_Ship","eila brandmaw","hv000000","qc_001","A3Cap","Корзина","вход.txt","Договор на разрабо","compia","Advanced IP","Microsoft Edge","ziprel-win","mainV3","main4","Найдены все про","ADAB4","main7.lop","main9","WinCut","price_shop","bitcoin_v_1","ADAB4 Extreme","Браузер Opera","Microsoft Edge","Any","startD","WinCuti","SCM","AnyDesk","TwinCat","WoodCut","222.py","Index Tecknopoi","Bandicam","LC_SCAM"];
+  const cols=["#e8b53a","#4aa3e8","#e86a4a","#7ed07e","#d648c8","#22c3e6","#f2f2f2","#ffb020"];
+  x.font="11px 'Segoe UI',sans-serif;x.textAlign="center";
+  let i=0;
+  for(let row=0;row<7;row++)for(let col=0;col<8;col++){
+    if(i>=names.length)break;
+    const px=30+col*88,py=18+row*118;
+    if(px>620&&py>120&&py<640)continue;
+    x.fillStyle=cols[i%cols.length];rr(x,px,py,34,34,6);x.fill();
+    x.fillStyle="rgba(0,0,0,.25)";x.fillRect(px+6,py+8,22,4);x.fillRect(px+6,py+16,16,4);
+    x.fillStyle="#fff";x.shadowColor="rgba(0,0,0,.9)";x.shadowBlur=3;
+    const nm=names[i];x.fillText(nm.length>14?nm.slice(0,13)+"…":nm,px+17,py+50);x.shadowBlur=0;i++;
+  }
+  for(let row=0;row<6;row++){const px=1855,py=18+row*150;x.fillStyle=cols[(row+3)%cols.length];rr(x,px,py,34,34,6);x.fill();x.fillStyle="#fff";x.shadowColor="rgba(0,0,0,.9)";x.shadowBlur=3;x.fillText(["Документы","ПАНOK.zip","СТАНОК (2)","1 (2)","докум СКАН"][row%5],px+17,py+50);x.shadowBlur=0;}
+  return c;})();
+
+const taskbar=(()=>{const c=mkCanvas(SRC_W,48),x=c.getContext("2d");
+  x.fillStyle="#101418";x.fillRect(0,0,1920,48);
+  x.fillStyle="#1c2228";rr(x,430,8,300,32,16);x.fill();
+  x.fillStyle="#8a949e";x.font="13px 'Segoe UI'";x.textAlign="left";x.fillText("🔍 Поиск",452,29);
+  const cols=["#4aa3e8","#e8b53a","#22c3e6","#e5484d","#7ed07e","#d648c8","#ffb020","#f2f2f2","#1b2fd6","#2fbf71"];
+  for(let i=0;i<18;i++){x.fillStyle=cols[i%cols.length];rr(x,760+i*40,10,26,26,5);x.fill();}
+  return c;})();
+
+const explorer=(()=>{const c=mkCanvas(920,640),x=c.getContext("2d");
+  x.fillStyle="#1b1d22";rr(x,0,0,920,640,10);x.fill();
+  x.fillStyle="#26282e";x.fillRect(0,0,920,40);
+  x.fillStyle="#e8eaee";x.font="13px 'Segoe UI'";x.fillText("WinCut",34,26);
+  x.fillStyle="#9aa2ad";x.fillText("—  ▢  ✕",830,26);
+  x.fillStyle="#202227";x.fillRect(0,40,920,44);
+  x.fillStyle="#cfd4db";x.font="12px 'Segoe UI'";x.fillText("←  →  ↑   Рабочий стол  >  СТАНОК  >  СТАНОК  >  WinCut",20,66);
+  x.fillStyle="#202227";x.fillRect(0,84,920,36);x.fillStyle="#cfd4db";x.fillText("Создать    ✂  ⧉  🗑    Сортировать    Просмотреть    Сведения",20,106);
+  x.fillStyle="#17181c";x.fillRect(0,120,180,480);
+  x.fillStyle="#aeb6c0";["Главная","Галерея","Рабочий стол","Загрузки","Документы","Изображения","Этот компьютер","Музыка","Видео"].forEach((s,i)=>x.fillText(s,18,146+i*30));
+  const files=[["Default.cfg","Файл \"CFG\"","1 КБ"],["FrmSlich.tmp","Файл \"TMP\"","1 КБ"],["handbook_report.txt","Текстовый документ","13 КБ"],["hhennb2_reportn.txt","Текстовый документ","0 КБ"],["LabelPm.rdl","Расширение приложения","1 140 КБ"],["OttfSch.exe","Приложение","2 950 КБ"],["OttfSch.exe.Manifest","Файл \"MANIFEST\"","1 КБ"],["PLCMcn.exe","Приложение","950 КБ"],["reg_otetsi.bat","Пакетный файл","1 КБ"],["SimWc.dll","Расширение приложения","1 873 КБ"],["SKRUNINC.DLL","Расширение приложения","57 КБ"],["stampa.txt","Текстовый документ","1 КБ"],["TBarCode2.ocx","Элемент ActiveX","194 КБ"],["TREGSVR.EXE","Приложение","52 КБ"],["WinCut.exe","Приложение","13 059 КБ"]];
+  x.fillStyle="#8a929c";x.fillText("Имя",200,140);x.fillText("Дата изменения",520,140);x.fillText("Тип",680,140);x.fillText("Размер",840,140);
+  files.forEach((f,i)=>{const y=162+i*29;
+    if(f[0]==="WinCut.exe"){x.fillStyle="#2d3a55";x.fillRect(186,y-16,728,26);}
+    x.fillStyle="#dfe3e8";x.fillText(f[0],200,y);x.fillStyle="#9aa2ad";x.fillText("04.11.2026 22:20",520,y);x.fillText(f[1],680,y);x.fillText(f[2],840,y);});
+  x.fillStyle="#202227";x.fillRect(0,600,920,40);x.fillStyle="#9aa2ad";x.fillText("Элементов: 39  |  Выбран 1 элемент: 12,7 МБ",18,624);
+  return c;})();
+
+const bandicam=(()=>{const c=mkCanvas(630,580),x=c.getContext("2d");
+  x.fillStyle="#2b3138";rr(x,0,0,630,580,8);x.fill();
+  x.fillStyle="#3a4149";x.fillRect(0,0,630,34);
+  x.fillStyle="#fff";x.font="bold 13px 'Segoe UI'";x.fillText("BANDICAM",14,22);
+  x.fillStyle="#ffb020";x.font="10px 'Segoe UI'";x.fillText("UNREGISTERED",100,22);
+  x.fillStyle="#20262c";rr(x,14,44,602,64,6);x.fill();
+  x.fillStyle="#4aa3e8";rr(x,20,50,90,52,5);x.fill();
+  x.fillStyle="#e5484d";x.beginPath();x.arc(560,76,26,0,7);x.fill();
+  x.fillStyle="#fff";x.font="bold 11px 'Segoe UI'";x.fillText("REC",548,80);
+  x.fillStyle="#171b1f";x.fillRect(14,120,120,440);
+  x.fillStyle="#cfd4db";x.font="12px 'Segoe UI'";["Домой","Основные","Видео","Изображения","О программе"].forEach((s,i)=>x.fillText(s,26,150+i*44));
+  x.fillStyle="#20262c";x.fillRect(140,120,476,440);
+  x.fillStyle="#e8eaee";x.font="bold 14px 'Segoe UI'";x.fillText("Запись экрана: Полный экран",160,190);
+  x.fillStyle="#9aa2ad";x.font="12px 'Segoe UI'";
+  x.fillText("Этот режим позволяет записывать всю видимую область экрана.",160,216);
+  x.fillText("1. Выберите монитора для захвата",160,258);
+  x.fillText("2. Нажмите кнопку REC или горячую клавишу записи",160,280);
+  x.fillStyle="#3a4149";rr(x,160,320,150,34,6);x.fill();x.fillStyle="#fff";x.fillText("Начать запись",176,342);
+  x.fillStyle="#9aa2ad";x.fillText("Запись – Старт/Стоп  F12",160,404);x.fillText("Захват изображения  F11",360,404);
+  return c;})();
+
+const debugWin=(()=>{const c=mkCanvas(990,505),x=c.getContext("2d");
+  x.fillStyle="#2a2d33";rr(x,0,0,990,505,8);x.fill();
+  x.fillStyle="#3a3d44";x.fillRect(0,0,990,30);x.fillStyle="#dfe3e8";x.font="12px 'Segoe UI'";x.fillText("Debug WinCut",30,20);x.fillText("—  ▢  ✕",900,20);
+  x.fillStyle="#000";x.fillRect(6,32,978,467);
+  x.fillStyle="#e8e8e8";x.font="13px 'JetBrains Mono',monospace";
+  ["In Allineamento = 1","Pos.Inizio Taglio = 1","Noop = 1","In Allineamento = 0","Spintore = 0","Pos.Inizio Taglio = 0","Pos.Fine Taglio = 0","Noop = 0"].forEach((s,i)=>x.fillText(s,16,58+i*20));
+  return c;})();
+
+function winChrome(x,title){
+  x.fillStyle="#d8d8d8";x.fillRect(0,0,800,600);
+  const g=x.createLinearGradient(0,0,800,0);g.addColorStop(0,"#0000cd");g.addColorStop(.55,"#2a2adf");g.addColorStop(1,"#7f9cf5");
+  x.fillStyle=g;x.fillRect(0,0,800,22);
+  x.fillStyle="#fff";x.font="bold 12px 'Segoe UI'";x.fillText(title,8,15);
+  x.fillStyle="#ffff99";rr(x,560,3,70,16,3);x.fill();rr(x,640,3,80,16,3);x.fill();
+  x.fillStyle="#000080";x.font="bold 11px 'Segoe UI'";x.fillText("12345,0",566,15);x.fillText("12345,0",648,15);
+  x.fillStyle="#f0f0f0";x.fillRect(0,22,800,52);
+  x.strokeStyle="#b8b8b8";x.strokeRect(.5,22.5,799,52);
+  for(let i=0;i<12;i++){const fx=14+i*64;
+    x.fillStyle=["#4aa3e8","#d648c8","#7f9cf5","#9aa2ad","#9aa2ad","#e8b53a","#9aa2ad","#9aa2ad","#4aa3e8","#e5484d","#22c3e6","#2fbf71"][i];
+    rr(x,fx+8,28,26,22,4);x.fill();
+    x.fillStyle="#404040";x.font="10px 'Segoe UI'";x.fillText("F"+(i+1),fx+14,66);}
+  x.fillStyle="#e8e8e8";x.fillRect(0,576,800,24);
+  x.fillStyle="#404040";x.font="10px 'Segoe UI'";x.fillText("WinCut",6,590);
+  x.fillText("Версия 5.4.3 (0.0.0) P: 13.11.2026 - 19:27",430,590);
+  x.fillText("HardLock:AP8397777",690,590);
+}
+const splash=(()=>{const c=mkCanvas(800,600),x=c.getContext("2d");
+  winChrome(x,"ОСНОВНОЕ МЕНЮ");
+  const g=x.createLinearGradient(0,74,800,576);g.addColorStop(0,"#5a6dff");g.addColorStop(.5,"#7f9cf5");g.addColorStop(1,"#3a4ad0");
+  x.fillStyle=g;x.fillRect(0,74,800,502);
+  x.fillStyle="rgba(255,255,255,.5)";x.beginPath();x.ellipse(560,180,120,60,0,0,7);x.fill();
+  x.strokeStyle="#000";x.lineWidth=3;x.beginPath();x.moveTo(60,560);x.lineTo(760,110);x.stroke();
+  x.font="bold 120px 'Manrope',sans-serif";x.lineWidth=3;x.strokeStyle="#e8f0ff";
+  x.strokeText("WinCut",120,330);
+  const tg=x.createLinearGradient(0,220,0,340);tg.addColorStop(0,"#ffffff");tg.addColorStop(1,"#9fb4ff");
+  x.fillStyle=tg;x.font="bold 96px 'Manrope',sans-serif";x.fillText("WinCut",150,360);
+  x.fillStyle="#f0f4ff";x.font="20px 'Manrope',sans-serif";x.fillText("Designed for Panel Sizing Centres",120,440);
+  x.fillStyle="#fff";x.beginPath();x.arc(140,510,22,0,7);x.fill();x.fillStyle="#3a4ad0";x.beginPath();x.arc(140,510,22,3.4,6.0);x.lineTo(140,510);x.fill();
+  x.fillStyle="#fff";x.font="bold 44px 'Manrope',sans-serif";x.fillText("scm",175,526);
+  return c;})();
+
+const configBase=(()=>{const c=mkCanvas(800,600),x=c.getContext("2d");
+  winChrome(x,"МЕНЮ КОНФИГУРАЦИИ");
+  x.fillStyle="#f8f8dc";x.fillRect(0,74,150,502);
+  x.fillStyle="#202020";x.font="11px 'Segoe UI'";
+  ["Обработка","  Обработка 1","  Обработка 2","  Выбор языка","Станок","  Станок 1","  Станок 2","  Время обработки","  Радиальный стол","  Толкатель","  Ось толкателя","  Каретка пилы","  Ось каретки пилы","  Смена заготовок"].forEach((s,i)=>x.fillText(s,10,96+i*22));
+  x.fillStyle="#fff";x.fillRect(150,74,650,502);
+  x.fillStyle="#101010";x.font="11px 'Segoe UI'";
+  const L=["Включение принтера этикеток","Макс. высота стопки","Печать остатков","Параметры этапа распила в ручном режиме","Скорость распила","Величина начала распила","Величина окончания распила","Оптимизация подъема пилы","Смещ. высоты подъема пилы","Смещ. параметров подъема для выреза"];
+  const R=["Скорость распила в автоматическом режиме","Вход","Стандарт","Выход","Изменение скорости на входе","Изменение скорости на выходе","Загрузка (распилы P,Y,U,V)","Загрузка (распилы по X)","Толщина пилы","Диаметр пилы","Время опускания рабочего стола","Точность загруза","Высота отделяющей тонкие заготовки","Смещ. высоты подъема прижима","Смещение бор. выравнивателя"];
+  L.forEach((s,i)=>x.fillText(s,166,120+i*36));
+  R.forEach((s,i)=>x.fillText(s,470,110+i*30));
+  const vals=["30,000","15,000","30,000","30,000","15,000","200,000","200,000","300,000","100,000","4,600","380,000","0","500,000","10,000","0,600","150,000"];
+  x.font="11px 'JetBrains Mono',monospace";
+  vals.forEach((v,i)=>{x.fillStyle="#fff";x.fillRect(640,98+i*30,120,18);x.strokeStyle="#808080";x.strokeRect(640.5,98.5+i*30,120,18);x.fillStyle="#000";x.textAlign="right";x.fillText(v,754,111+i*30);x.textAlign="left";});
+  ["6,000","3800,000","0,000","30,000","12,000","0,000"].forEach((v,i)=>{x.fillStyle="#fff";x.fillRect(330,180+i*52,110,18);x.strokeStyle="#808080";x.strokeRect(330.5,180.5+i*52,110,18);x.fillStyle="#000";x.textAlign="right";x.fillText(v,434,193+i*52);x.textAlign="left";});
+  x.fillStyle="#fff";x.fillRect(330,128,110,18);x.strokeStyle="#808080";x.strokeRect(330.5,128.5,110,18);x.fillStyle="#000";x.textAlign="right";x.fillText("400,000",434,141);x.textAlign="left";
+  return c;})();
+
+function checkbox(x,px,py,on){x.fillStyle="#fff";x.fillRect(px,py,12,12);x.strokeStyle="#404040";x.strokeRect(px+.5,py+.5,12,12);if(on){x.fillStyle="#1b2fd6";x.fillRect(px+2,py+2,8,8);}}
+function dropdown(x,px,py,w,val,open,items){
+  x.fillStyle="#fff";x.fillRect(px,py,w,18);x.strokeStyle="#1b2fd6";x.strokeRect(px+.5,py+.5,w,18);
+  x.fillStyle="#000";x.font="11px 'Segoe UI'";x.fillText(val,px+4,py+13);
+  x.fillStyle="#d8d8d8";x.fillRect(px+w-16,py+1,15,16);x.fillStyle="#000";x.fillText("▾",px+w-13,py+13);
+  if(open){x.fillStyle="#fff";x.fillRect(px,py+18,w,items.length*16+4);x.strokeStyle="#808080";x.strokeRect(px+.5,py+18.5,w,items.length*16+4);
+    items.forEach((s,i)=>{if(i===0){x.fillStyle="#1b2fd6";x.fillRect(px+1,py+20+i*16,w-2,16);x.fillStyle="#fff";}else x.fillStyle="#000";x.fillText(s,px+4,py+32+i*16);});}
+}
+function dialog(x,px,py,w,h,title,body,btns,icon){
+  x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=18;x.shadowOffsetY=6;
+  x.fillStyle="#f2f6f6";rr(x,px,py,w,h,6);x.fill();x.restore();
+  const g=x.createLinearGradient(px,py,px+w,py);g.addColorStop(0,"#c8f0f0");g.addColorStop(1,"#e8fbfb");
+  x.fillStyle=g;rr(x,px,py,w,24,6);x.fill();x.fillRect(px,py+12,w,12);
+  x.fillStyle="#203030";x.font="bold 11px 'Segoe UI'";x.fillText(title,px+8,py+16);x.fillText("✕",px+w-16,py+16);
+  if(icon==="err"){x.fillStyle="#e5484d";x.beginPath();x.arc(px+26,py+56,12,0,7);x.fill();x.fillStyle="#fff";x.font="bold 13px 'Segoe UI'";x.fillText("✕",px+21,py+61);}
+  if(icon==="warn"){x.fillStyle="#22c3e6";x.beginPath();x.arc(px+26,py+56,12,0,7);x.fill();x.fillStyle="#fff";x.font="bold 13px 'Segoe UI'";x.fillText("?",px+22,py+61);}
+  x.fillStyle="#101010";x.font="11px 'Segoe UI'";
+  body.split("\n").forEach((s,i)=>x.fillText(s,px+(icon?48:14),py+52+i*15));
+  btns.forEach((b,i)=>{const bw=76,bx=px+w/2-(btns.length*(bw+10))/2+i*(bw+10);
+    x.fillStyle="#fff";rr(x,bx,py+h-34,bw,22,4);x.fill();x.strokeStyle=i===0?"#1b2fd6":"#808080";x.stroke();
+    x.fillStyle="#000";x.textAlign="center";x.fillText(b,bx+bw/2,py+h-19);x.textAlign="left";});
+}
+
+const full=mkCanvas(SRC_W,SRC_H), fx=full.getContext("2d");
+function drawDemo(t){
+  fx.clearRect(0,0,SRC_W,SRC_H);
+  if(t>=3.6&&t<4.8){
+    fx.fillStyle="#ececec";fx.fillRect(0,0,SRC_W,SRC_H);
+    fx.fillStyle="#2fbf71";fx.font="bold 30px 'Manrope',sans-serif";fx.fillText("WAIT",345,238);
+    fx.fillStyle="#000";fx.font="bold 28px 'Manrope',sans-serif";fx.fillText("Opening driver Unitelway",130,312);
+    dialog(fx,860,478,210,128,"ATTENTION !","FATAL OPC CONNECTION ERROR !!",["OK","Отмена"],null);
+  }else{
+    fx.drawImage(wallpaper,0,0);fx.drawImage(icons,0,0);
+    fx.drawImage(taskbar,0,1032);
+    fx.fillStyle="#cfd4db";fx.font="12px 'Segoe UI'";fx.textAlign="right";
+    fx.fillText((t<8?"19:26":"19:27"),1888,1052);fx.fillText("13.11.2026",1888,1068);
+    fx.textAlign="left";fx.fillText("2°C",30,1052);fx.fillText("Cloudy",30,1068);
+    if(t<2.6){fx.drawImage(explorer,735,240);fx.drawImage(bandicam,645,225);
+      fx.fillStyle="#e8eaee";fx.font="bold 22px 'JetBrains Mono',monospace";fx.fillText("00:00:00",760,300);}
+    else if(t<3.6){fx.drawImage(explorer,735,240);}
+    else if(t<6.0){fx.drawImage(debugWin,125,135);
+      dialog(fx,555,470,300,128,"Ошибка","Невозможно открыть последовательный порт.\nПроверьте параметры.",["OK"], "err");}
+    else if(t<52){
+      fx.drawImage(debugWin,125,135);
+      if(t<10.2||t>=49.4){fx.drawImage(splash,WIN.x,WIN.y);
+        if(t>=49.4)dialog(fx,WIN.x+200,WIN.y+220,260,130,"ВНИМАНИЕ","Выход из WinCut. Подтверждаете?",["OK","Отмена"],"warn");}
+      else{
+        fx.drawImage(configBase,WIN.x,WIN.y);
+        const x=fx,ox=WIN.x,oy=WIN.y;
+        const printerOn=t>=12&&t<43;
+        checkbox(x,ox+160,oy+108,printerOn);
+        x.fillStyle="#101010";x.font="11px 'Segoe UI'";
+        x.fillText("для панелей",ox+210,oy+118);x.fillText("для остатков",ox+300,oy+118);x.fillText("для стопки",ox+395,oy+118);
+        checkbox(x,ox+160,oy+152,t>=14);
+        x.fillText("По умолчанию",ox+210,oy+162);x.fillText("Остаток",ox+330,oy+162);
+        checkbox(x,ox+160,oy+252,true);
+        const seq=[{t:19.5,v:"etiast1.z"},{t:23.5,v:"Test Zebra"},{t:27.5,v:"Test Win.z"},{t:31.5,v:"etiast1.z"},{t:35.5,v:"Test Zebra"},{t:39.5,v:"Test Win.z"}];
+        let fv="По умолчанию",open=false;
+        for(const s of seq){if(t>=s.t)fv=s.v;if(t>=s.t-1.2&&t<s.t)open=true;}
+        dropdown(x,ox+250,oy+176,90,fv,open,["etiast1.z","Test Zebra","Test Win.z"]);
+        let rv="Остаток",ropen=false;
+        for(const s of seq){if(t>=s.t+0.6)rv=s.v;if(t>=s.t-0.6&&t<s.t+0.6)ropen=true;}
+        dropdown(x,ox+352,oy+176,90,rv,ropen,["etiast1.z","Test Zebra","Test Win.z"]);
+        x.fillStyle="#e8e8e8";x.fillRect(ox,oy+560,800,16);
+        x.fillStyle="#303030";x.font="10px 'Segoe UI'";
+        const hint=printerOn?"Включение принтера этикеток для остатков панелей":"Отметить этот элемент для подключения принтера этикеток";
+        x.fillText(t%6<3?hint:"Выбрать формат этикетки для оставшихся панелей",ox+6,oy+571);
+      }
+    }
+    else{fx.drawImage(explorer,735,240);
+      if(t>53.4){fx.drawImage(bandicam,645,225);fx.fillStyle="#e8eaee";fx.font="bold 22px 'JetBrains Mono',monospace";fx.fillText("00:00:59",760,300);}}
+  }
+  fx.fillStyle="rgba(255,255,255,.92)";fx.font="bold 20px 'Manrope',sans-serif";fx.textAlign="center";
+  fx.shadowColor="rgba(0,0,0,.6)";fx.shadowBlur=4;fx.fillText("www.BANDICAM.COM",960,24);fx.shadowBlur=0;fx.textAlign="left";
+  return full;
+}
+
+/* ============================== FILE SOURCE ============================== */
+const fileVideo=$("fileVideo");
+let fileURL=null;
+function seekVideo(t){return new Promise(res=>{
+  let done=false;const fin=()=>{if(!done){done=true;fileVideo.removeEventListener("seeked",fin);res();}};
+  fileVideo.addEventListener("seeked",fin);
+  fileVideo.currentTime=clamp(t,0,Math.max(0,(fileVideo.duration||S.duration)-0.04));
+  setTimeout(fin,500);
+});}
+function drawFile(){fx.fillStyle="#000";fx.fillRect(0,0,SRC_W,SRC_H);
+  const vw=fileVideo.videoWidth||1920,vh=fileVideo.videoHeight||1080;
+  const s=Math.min(SRC_W/vw,SRC_H/vh),dw=vw*s,dh=vh*s;
+  fx.drawImage(fileVideo,(SRC_W-dw)/2,(SRC_H-dh)/2,dw,dh);return full;}
+function drawFull(t){return S.source==="demo"?drawDemo(t):drawFile();}
+
+/* ============================== COMPOSITE (background removal) ============================== */
+const checker=(()=>{const c=mkCanvas(24,24),x=c.getContext("2d");x.fillStyle="#cfd4dc";x.fillRect(0,0,24,24);x.fillStyle="#eef1f6";x.fillRect(0,0,12,12);x.fillRect(12,12,12,12);return c;})();
+function layout(){
+  const shExtra=S.shadow?S.shBlur+14:0;
+  const margin=S.pad+shExtra;
+  return {margin,ow:S.crop.w+margin*2,oh:S.crop.h+margin*2};
+}
+function paintBackdrop(x,W,H,src){
+  if(S.bg==="studio"){
+    const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#1b2fd6");g.addColorStop(.55,"#0a1e8f");g.addColorStop(1,"#0e7f86");
+    x.fillStyle=g;x.fillRect(0,0,W,H);
+    const r1=x.createRadialGradient(W*.85,H*.1,10,W*.85,H*.1,W*.7);r1.addColorStop(0,"rgba(34,195,230,.35)");r1.addColorStop(1,"transparent");x.fillStyle=r1;x.fillRect(0,0,W,H);
+    const r2=x.createRadialGradient(W*.1,H*.95,10,W*.1,H*.95,W*.6);r2.addColorStop(0,"rgba(214,72,200,.22)");r2.addColorStop(1,"transparent");x.fillStyle=r2;x.fillRect(0,0,W,H);
+  }else if(S.bg==="blur"){x.save();x.filter="blur(26px) brightness(.55) saturate(1.2)";x.drawImage(src,-40,-40,W+80,H+80);x.restore();}
+  else if(S.bg==="dark"){x.fillStyle="#0b1020";x.fillRect(0,0,W,H);}
+  else if(S.bg==="light"){x.fillStyle="#f2f5ff";x.fillRect(0,0,W,H);}
+  else if(S.bg==="checker"){x.fillStyle=x.createPattern(checker,"repeat");x.fillRect(0,0,W,H);}
+  else{x.fillStyle=S.bgCol;x.fillRect(0,0,W,H);}
+}
+function composite(src,ctx,W,H,scale){
+  const L=layout();
+  paintBackdrop(ctx,W,H,src);
+  const m=L.margin*scale, dw=S.crop.w*scale, dh=S.crop.h*scale, r=S.rad*scale;
+  ctx.save();
+  if(S.shadow){ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=S.shBlur*scale;ctx.shadowOffsetY=10*scale;}
+  ctx.fillStyle="#000";rr(ctx,m,m,dw,dh,r);ctx.fill();
+  ctx.restore();
+  ctx.save();rr(ctx,m,m,dw,dh,r);ctx.clip();
+  ctx.drawImage(src,S.crop.x,S.crop.y,S.crop.w,S.crop.h,m,m,dw,dh);
+  ctx.restore();
+  ctx.save();rr(ctx,m,m,dw,dh,r);ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=Math.max(1,scale);ctx.stroke();ctx.restore();
+}
+
+/* ============================== PREVIEW ============================== */
+const stage=$("stage"),origC=$("origCanvas"),cleanC=$("cleanCanvas");
+const ox=origC.getContext("2d"),cx=cleanC.getContext("2d");
+let dpr=1;
+function sizeStage(){
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  const r=stage.getBoundingClientRect();
+  for(const c of [origC,cleanC]){c.width=Math.max(2,Math.round(r.width*dpr));c.height=Math.max(2,Math.round(r.height*dpr));}
+  requestRender();
+}
+let renderQueued=false;
+function requestRender(){if(!renderQueued){renderQueued=true;requestAnimationFrame(()=>{renderQueued=false;render();});}}
+function render(){
+  const W=origC.width,H=origC.height;
+  const src=drawFull(S.t);
+  ox.clearRect(0,0,W,H);
+  const s=Math.min(W/SRC_W,H/SRC_H),dw=SRC_W*s,dh=SRC_H*s;
+  ox.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
+  const L=layout();
+  const cs=Math.min(W/L.ow,H/L.oh);
+  cx.clearRect(0,0,W,H);
+  cx.save();cx.translate((W-L.ow*cs)/2,(H-L.oh*cs)/2);
+  composite(src,cx,L.ow*cs,L.oh*cs,cs);
+  cx.restore();
+  $("splitbar").style.left=S.split+"%";
+  cleanC.style.clipPath=`inset(0 0 0 ${S.split}%)`;
+  $("timeLbl").textContent=fmt(S.t)+" / "+fmt(S.duration);
+  if(document.activeElement!==$("scrub"))$("scrub").value=S.t;
+}
+/* playback loop */
+let last=performance.now();
+function tick(now){
+  const dt=(now-last)/1000;last=now;
+  if(S.playing&&!exporting){
+    S.t+=dt;
+    if(S.t>=S.duration){if(S.loop)S.t=0;else{S.t=S.duration;S.playing=false;$("playBtn").textContent="▶";}}
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ============================== SCENES ============================== */
+const SCENES=[
+  {a:0,b:2.6,n:"Bandicam + Проводник"},{a:2.6,b:3.6,n:"Проводник WinCut"},
+  {a:3.6,b:4.8,n:"WAIT · Unitelway"},{a:4.8,b:6,n:"Ошибка порта"},
+  {a:6,b:10.2,n:"Заставка WinCut"},{a:10.2,b:49.4,n:"Меню конфигурации"},
+  {a:49.4,b:52,n:"Выход · подтверждение"},{a:52,b:55,n:"Возврат в Проводник"}
+];
+function buildScenes(){
+  const el=$("scenes");el.innerHTML="";
+  if(S.source!=="demo"){el.innerHTML='<span class="chip on">Загруженная запись<span class="t">'+fmt(S.duration)+'</span></span>';return;}
+  SCENES.forEach(sc=>{
+    const b=document.createElement("button");b.className="chip";b.innerHTML=sc.n+'<span class="t">'+sc.a.toFixed(1)+'–'+sc.b.toFixed(1)+'с</span>';
+    b.onclick=()=>{S.t=sc.a+0.05;S.playing=false;$("playBtn").textContent="▶";render();markScene();};
+    el.appendChild(b);
+  });
+  markScene();
+}
+function markScene(){
+  if(S.source!=="demo")return;
+  [...$("scenes").children].forEach((c,i)=>c.classList.toggle("on",S.t>=SCENES[i].a&&S.t<SCENES[i].b));
+}
+setInterval(markScene,300);
+
+/* ============================== CONTROLS ============================== */
+function bindRange(id,key,fmtFn,after){
+  const el=$(id);
+  el.addEventListener("input",()=>{
+    const v=parseFloat(el.value);
+    if(key.includes(".")){const [a,b]=key.split(".");S[a][b]=v;}else S[key]=v;
+    if(after)after(v);
+    syncLabels();requestRender();
+  });
+}
+function syncLabels(){
+  $("vX").textContent=S.crop.x;$("vY").textContent=S.crop.y;$("vW").textContent=S.crop.w;$("vH").textContent=S.crop.h;
+  $("vPad").textContent=S.pad;$("vRad").textContent=S.rad;$("vSh").textContent=S.shBlur;
+  $("vIn").textContent=S.tIn.toFixed(1);$("vOut").textContent=S.tOut.toFixed(1);
+  $("vQ").textContent=S.qual+" Мбит/с";$("vCol").textContent=S.bgCol;
+  $("cX").value=S.crop.x;$("cY").value=S.crop.y;$("cW").value=S.crop.w;$("cH").value=S.crop.h;
+  $("pad").value=S.pad;$("rad").value=S.rad;$("shBlur").value=S.shBlur;
+  $("tIn").value=S.tIn;$("tOut").value=S.tOut;$("qual").value=S.qual;
+  $("bgSel").value=S.bg;$("bgCol").value=S.bgCol;$("scaleSel").value=String(S.scale);$("fpsSel").value=String(S.fps);
+  $("wmTgl").checked=S.wm;$("shTgl").checked=S.shadow;
+}
+bindRange("cX","crop.x");bindRange("cY","crop.y");bindRange("cW","crop.w");bindRange("cH","crop.h");
+bindRange("pad","pad");bindRange("rad","rad");bindRange("shBlur","shBlur");bindRange("qual","qual");
+bindRange("tIn","tIn",null,v=>{if(S.tIn>S.tOut-0.5){S.tOut=Math.min(S.duration,S.tIn+0.5);}});
+bindRange("tOut","tOut",null,v=>{if(S.tOut<S.tIn+0.5){S.tIn=Math.max(0,S.tOut-0.5);}});
+$("bgSel").onchange=e=>{S.bg=e.target.value;requestRender();};
+$("bgCol").oninput=e=>{S.bgCol=e.target.value;S.bg="solid";syncLabels();requestRender();};
+$("scaleSel").onchange=e=>{S.scale=parseFloat(e.target.value);};
+$("fpsSel").onchange=e=>{S.fps=parseInt(e.target.value);};
+$("wmTgl").onchange=e=>{S.wm=e.target.checked;requestRender();};
+$("shTgl").onchange=e=>{S.shadow=e.target.checked;requestRender();};
+$("playBtn").onclick=()=>{S.playing=!S.playing;$("playBtn").textContent=S.playing?"⏸":"▶";};
+$("loopBtn").onclick=()=>{S.loop=!S.loop;$("loopBtn").style.opacity=S.loop?"1":".45";toast(S.loop?"Повтор включён":"Повтор выключен","ok");};
+$("scrub").addEventListener("input",e=>{S.t=parseFloat(e.target.value);S.playing=false;$("playBtn").textContent="▶";render();});
+$("themeBtn").onclick=()=>{document.body.classList.toggle("light");requestRender();};
+$("presetBtn").onclick=()=>{S.crop={...WIN};S.tIn=6;S.tOut=52;syncLabels();requestRender();toast("Пресет WinCut применён: 800×600 @ (556,240)","ok");};
+$("resetBtn").onclick=()=>{Object.assign(S,{pad:28,rad:14,shadow:true,shBlur:26,bg:"studio",bgCol:"#0e1630",scale:1,fps:24,qual:6,tIn:6,tOut:52,wm:true,crop:{...WIN}});syncLabels();requestRender();toast("Параметры сброшены","warn");};
+$("randBtn").onclick=()=>{
+  const bgs=["studio","blur","dark","light","checker","solid"];
+  S.bg=bgs[Math.floor(Math.random()*bgs.length)];
+  S.bgCol=["#0e1630","#101a3d","#0e7f86","#1b2fd6","#20242c"][Math.floor(Math.random()*5)];
+  S.pad=even(Math.random()*90);S.rad=Math.floor(Math.random()*44);S.shadow=Math.random()>.3;S.shBlur=even(Math.random()*70);
+  syncLabels();requestRender();toast("Случайный стиль применён","ok");
+};
+/* watermark removal applied on full frame before crop */
+const _drawFull=drawFull;
+drawFull=function(t){
+  const src=_drawFull(t);
+  if(S.wm){const x=src.getContext("2d");x.save();x.filter="blur(16px)";x.drawImage(src,0,0,SRC_W,44,0,0,SRC_W,44);x.restore();}
+  return src;
+};
+/* split drag */
+(()=>{const bar=$("splitbar");let drag=false;
+  const move=e=>{if(!drag)return;const r=stage.getBoundingClientRect();const px=(e.touches?e.touches[0].clientX:e.clientX);S.split=clamp((px-r.left)/r.width*100,4,96);requestRender();};
+  bar.addEventListener("pointerdown",e=>{drag=true;bar.setPointerCapture(e.pointerId);});
+  bar.addEventListener("pointermove",move);
+  bar.addEventListener("pointerup",()=>drag=false);
+  bar.addEventListener("pointercancel",()=>drag=false);
+})();
+/* keyboard */
+window.addEventListener("keydown",e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.code==="Space"){e.preventDefault();$("playBtn").click();}
+  if(e.code==="ArrowRight"){S.t=clamp(S.t+0.5,0,S.duration);render();}
+  if(e.code==="ArrowLeft"){S.t=clamp(S.t-0.5,0,S.duration);render();}
+});
+
+/* ============================== WINDOW DETECTION ============================== */
+$("detectBtn").onclick=()=>{
+  const src=drawFull(S.t);
+  const dw=480,dh=270,tc=mkCanvas(dw,dh),tx=tc.getContext("2d");
+  tx.drawImage(src,0,0,dw,dh);
+  const d=tx.getImageData(0,0,dw,dh).data;
+  let minX=1e9,maxX=-1,minY=1e9,maxY=-1,count=0;
+  for(let y=0;y<dh*0.6;y++)for(let x=0;x<dw;x++){
+    const i=(y*dw+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+    if(b>140&&b-r>60&&b-g>40){count++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  }
+  if(count<40){toast("Окно WinCut не найдено в текущем кадре — задайте область вручную","warn");return;}
+  const sx=SRC_W/dw,sy=SRC_H/dh;
+  const w=even(clamp((maxX-minX)*sx,64,SRC_W));
+  const h=even(clamp(w*0.75,64,SRC_H));
+  S.crop={x:even(clamp(minX*sx,0,SRC_W-w)),y:even(clamp(minY*sy,0,SRC_H-h)),w,h};
+  syncLabels();requestRender();toast("Окно определено: "+w+"×"+h,"ok");
+};
+
+/* ============================== FILE LOAD ============================== */
+function loadFile(file){
+  if(!file||!file.type.startsWith("video")){toast("Нужен видеофайл (mp4/webm/mov)","err");return;}
+  if(fileURL)URL.revokeObjectURL(fileURL);
+  fileURL=URL.createObjectURL(file);
+  fileVideo.src=fileURL;
+  fileVideo.onloadedmetadata=()=>{
+    S.source="file";S.duration=fileVideo.duration||55;S.t=0;S.tIn=0;S.tOut=S.duration;
+    $("scrub").max=S.duration;$("tIn").max=S.duration;$("tOut").max=S.duration;
+    const k=(fileVideo.videoWidth||1920)/1920;
+    S.crop={x:even(WIN.x*k),y:even(WIN.y*k),w:even(WIN.w*k),h:even(WIN.h*k)};
+    $("srcBadge").textContent="источник: "+file.name;
+    syncLabels();buildScenes();S.playing=true;$("playBtn").textContent="⏸";
+    fileVideo.currentTime=0;requestRender();
+    toast("Запись загружена: "+file.name+" · "+fmt(S.duration),"ok");
+  };
+  fileVideo.onerror=()=>toast("Не удалось декодировать видео в этом браузере","err");
+}
+$("loadBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>loadFile(e.target.files[0]);
+window.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("show");});
+window.addEventListener("dragleave",e=>{if(e.relatedTarget===null)$("drop").classList.remove("show");});
+window.addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("show");loadFile(e.dataTransfer.files[0]);});
+
+/* ============================== EXPORT ============================== */
+let exporting=false,cancelFlag=false,lastBlob=null,lastName="";
+const prog=$("prog"),progBar=$("progBar");
+function setProgress(p,msg){prog.classList.add("show");progBar.style.width=(p*100).toFixed(1)+"%";if(msg)$("exportMsg").textContent=msg;}
+function endProgress(){prog.classList.remove("show");$("exportLine").classList.remove("show");}
+function deliver(blob,name){
+  lastBlob=blob;lastName=name;
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  $("result").classList.add("show");$("resName").textContent=name;
+  $("resMeta").textContent=(blob.size/1048576).toFixed(2)+" МБ · "+fmt(S.tOut-S.tIn)+" · "+S.fps+" fps · H.264";
+  toast("Готово: "+name+" ("+(blob.size/1048576).toFixed(2)+" МБ)","ok");
+}
+async function getMuxer(){
+  const urls=["https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/+esm","https://unpkg.com/mp4-muxer@5.1.3/build/mp4-muxer.mjs"];
+  for(const u of urls){try{return await import(u);}catch(e){}}
+  return null;
+}
+async function pickCodec(w,h,fps,bitrate){
+  const cands=["avc1.640028","avc1.42003e","avc1.42001f"];
+  for(const c of cands){
+    try{const r=await VideoEncoder.isConfigSupported({codec:c,width:w,height:h,bitrate,framerate:fps});if(r.supported)return c;}catch(e){}
+  }
+  return null;
+}
+async function exportMP4(){
+  if(exporting)return;
+  exporting=true;cancelFlag=false;
+  $("exportBtn").disabled=true;$("exportBtn2").disabled=true;
+  $("exportLine").classList.add("show");
+  const wasPlaying=S.playing;S.playing=false;$("playBtn").textContent="▶";
+  const fps=S.fps, dur=Math.max(0.2,S.tOut-S.tIn), frames=Math.max(1,Math.round(dur*fps));
+  const L=layout();
+  const W=even(L.ow*S.scale),H=even(L.oh*S.scale);
+  const comp=mkCanvas(W,H),cc=comp.getContext("2d");
+  const name="WinCut_clean_"+W+"x"+H+"_"+fps+"fps.mp4";
+  try{
+    if(typeof VideoEncoder==="undefined")throw new Error("no-webcodecs");
+    const mux=await getMuxer();if(!mux)throw new Error("no-muxer");
+    const bitrate=S.qual*1e6;
+    const codec=await pickCodec(W,H,fps,bitrate);if(!codec)throw new Error("no-codec");
+    const target=new mux.ArrayBufferTarget();
+    const muxer=new mux.Muxer({target,video:{codec:"avc",width:W,height:H},fastStart:"in-memory",firstTimestampBehavior:"offset"});
+    const enc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{console.error(e);}});
+    enc.configure({codec,width:W,height:H,bitrate,framerate:fps});
+    for(let i=0;i<frames;i++){
+      if(cancelFlag)throw new Error("cancel");
+      const t=S.tIn+i/fps;
+      if(S.source==="file")await seekVideo(t);
+      const src=drawFull(t);
+      composite(src,cc,W,H,S.scale);
+      const vf=new VideoFrame(comp,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      enc.encode(vf,{keyFrame:i%(fps*2)===0});vf.close();
+      if(enc.encodeQueueSize>8)await new Promise(r=>enc.addEventListener("dequeue",r,{once:true}));
+      if(i%4===0){setProgress(i/frames,"Кодирование H.264 · кадр "+i+" / "+frames);await new Promise(r=>setTimeout(r,0));}
+    }
+    setProgress(.98,"Финализация MP4…");
+    await enc.flush();enc.close();muxer.finalize();
+    deliver(new Blob([target.buffer],{type:"video/mp4"}),name);
+  }catch(err){
+    if(cancelFlag){toast("Экспорт отменён","warn");}
+    else{console.warn("WebCodecs path failed:",err);await recorderFallback(comp,cc,W,H,fps,dur,name);}
+  }
+  endProgress();exporting=false;
+  $("exportBtn").disabled=false;$("exportBtn2").disabled=false;
+  S.playing=wasPlaying;$("playBtn").textContent=S.playing?"⏸":"▶";
+  requestRender();
+}
+async function recorderFallback(comp,cc,W,H,fps,dur,name){
+  setProgress(.05,"Резервный编码 MediaRecorder…");
+  const stream=comp.captureStream(fps);
+  const mimes=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"];
+  const mime=mimes.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||"";
+  if(!mime){toast("Браузер не поддерживает кодирование видео","err");return;}
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:S.qual*1e6});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const done=new Promise(r=>rec.onstop=r);
+  rec.start(250);
+  const t0=performance.now();
+  while(true){
+    if(cancelFlag)break;
+    const el=(performance.now()-t0)/1000;
+    if(el>=dur)break;
+    const t=S.tIn+el;
+    if(S.source==="file")await seekVideo(t);
+    composite(drawFull(t),cc,W,H,S.scale);
+    setProgress(clamp(el/dur,0,.97),"MediaRecorder · "+el.toFixed(1)+" с / "+dur.toFixed(1)+" с");
+    await new Promise(r=>setTimeout(r,1000/fps));
+  }
+  rec.stop();await done;
+  const isMp4=mime.includes("mp4");
+  const blob=new Blob(chunks,{type:mime.split(";")[0]});
+  deliver(blob,isMp4?name:name.replace(/\.mp4$/,".webm"));
+  if(!isMp4)toast("Этот браузер сохранил WebM вместо MP4. Откройте страницу в Chrome/Edge для .mp4","warn");
+}
+$("exportBtn").onclick=exportMP4;
+$("exportBtn2").onclick=exportMP4;
+$("cancelBtn").onclick=()=>{cancelFlag=true;};
+$("redownload").onclick=()=>{if(lastBlob){const a=document.createElement("a");a.href=URL.createObjectURL(lastBlob);a.download=lastName;a.click();}};
+
+/* ============================== INIT ============================== */
+window.addEventListener("resize",sizeStage);
+syncLabels();buildScenes();sizeStage();
+toast("Демо-реконструкция записи загружена. Перетащите сравнение, настройте фон и экспортируйте .mp4","ok");
+</script>
+</body>
+</html>
