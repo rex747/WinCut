@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<section class="form-wrap narrow">
+  <div class="eyebrow">PROFILE</div>
+  <h1>Профиль</h1>
+  {% if error %}<div class="notice" style="border-color:#c0392b;color:#c0392b">{{ error }}</div>{% endif %}
+  {% if success %}<div class="notice" style="border-color:#1e7e34;color:#1e7e34">{{ success }}</div>{% endif %}
+  <form method="post" class="form-card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Email <input value="{{ user.email }}" disabled></label>
+    <label>ФИО / название организации
+      <input name="full_name" required minlength="2" maxlength="160" value="{{ user.full_name }}">
+    </label>
+    <hr>
+    <p class="muted">Смена пароля (оставьте пустым, если не меняете)</p>
+    <label>Текущий пароль <input type="password" name="current_password" autocomplete="current-password"></label>
+    <label>Новый пароль (мин. 12 символов) <input type="password" name="new_password" minlength="12" autocomplete="new-password"></label>
+    <button class="button">Сохранить</button>
+  </form>
+  <p style="margin-top:1rem"><a href="/account">← В личный кабинет</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Заказ №{{ order.id }}{% endblock %}
+{% block content %}
+<section class="form-wrap narrow">
+  <div class="eyebrow">ORDER DETAILS</div>
+  <h1>Заказ №{{ order.id }}</h1>
+
+  {% if error %}<div class="notice" style="border-color:#c0392b;color:#c0392b">{{ error }}</div>{% endif %}
+  {% if success %}<div class="notice" style="border-color:#1e7e34;color:#1e7e34">{{ success }}</div>{% endif %}
+
+  <div class="panel">
+    <div class="row"><b>Версия</b><span>{{ order.version.name }}</span></div>
+    <div class="row"><b>Сумма (EUR)</b><span>{{ "%.2f"|format(order.amount) }}</span></div>
+    <div class="row"><b>Статус</b><span class="pill">{{ order.status }}</span></div>
+    {% if order.machine_details %}
+    <div class="row"><b>Оборудование</b><span>{{ order.machine_details }}</span></div>
+    {% endif %}
+  </div>
+
+  {% if order.status in ['pending_payment', 'payment_submitted'] %}
+  <div class="panel" style="margin-top:1.25rem">
+    <h2>Оплата Bitcoin</h2>
+    <p>Переведите оплату на указанный кошелёк. В назначении платежа / memo укажите номер заказа <b>#{{ order.id }}</b>.</p>
+
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:1">
+        <b>Адрес BTC</b><br>
+        <code id="btcAddress" style="word-break:break-all;font-family:monospace">{{ btc_address }}</code>
+        <button type="button" class="button button-small" style="margin-left:8px"
+                onclick="navigator.clipboard.writeText(document.getElementById('btcAddress').innerText)">
+          Копировать
+        </button>
+        {% if order.btc_amount %}
+        <div style="margin-top:8px"><b>Сумма BTC</b>: <code style="font-family:monospace">{{ order.btc_amount }} BTC</code></div>
+        {% else %}
+        <p class="muted" style="margin-top:8px">
+          Сумма в BTC рассчитывается по рыночному курсу на момент оплаты.
+          Укажите эквивалент {{ "%.2f"|format(order.amount) }} EUR.
+        </p>
+        {% endif %}
+      </div>
+      {% if btc_uri %}
+      <div>
+        <img alt="Bitcoin QR"
+             src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ btc_uri|urlencode }}"
+             style="border:1px solid #dce4ea;background:#fff">
+        <div class="muted" style="text-align:center;font-size:11px">QR / BIP-21</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <p class="muted">
+      После перевода сохраните TXID и отправьте его формой ниже.
+      Проверить транзакцию можно на
+      <a href="https://mempool.space" target="_blank" rel="noopener">mempool.space</a> или
+      <a href="https://blockstream.info" target="_blank" rel="noopener">blockstream.info</a>.
+      Лицензия выдаётся только после ручной проверки администратором.
+    </p>
+
+    {% if order.btc_txid %}
+      <div class="notice">
+        Текущий TXID: <code style="word-break:break-all">{{ order.btc_txid }}</code><br>
+        Эксплореры:
+        <a href="https://mempool.space/tx/{{ order.btc_txid }}" target="_blank" rel="noopener">mempool.space</a> ·
+        <a href="https://blockstream.info/tx/{{ order.btc_txid }}" target="_blank" rel="noopener">blockstream.info</a>
+      </div>
+    {% endif %}
+
+    <form method="post" action="/orders/{{ order.id }}/txid" class="form-card" style="margin-top:1rem">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>TXID транзакции
+        <input name="btc_txid" required minlength="8" maxlength="120"
+               value="{{ order.btc_txid }}"
+               placeholder="например 4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b">
+      </label>
+      <label>Комментарий (опционально)
+        <textarea name="payment_note" rows="2" maxlength="500">{{ order.payment_note }}</textarea>
+      </label>
+      <button class="button">Сохранить TXID</button>
+    </form>
+  </div>
+  {% elif order.status == 'paid' %}
+  <div class="notice">Оплата подтверждена. Ожидается выдача лицензии администратором.</div>
+  {% elif order.status == 'fulfilled' %}
+  <div class="notice" style="border-color:#1e7e34;color:#1e7e34">Заказ выполнен. Лицензия доступна в личном кабинете.</div>
+  {% endif %}
+
+  <p style="margin-top:1.5rem"><a href="/account">← В личный кабинет</a></p>
+</section>
+{% endblock %}

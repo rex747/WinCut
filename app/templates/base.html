@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}WinCut — лицензии{% endblock %}</title>
+<link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/">
+        <span class="brand-mark">W</span>
+        <span>WinCut<span class="brand-sub">LICENSE PORTAL</span></span>
+    </a>
+    <nav>
+        <a href="/#software">Программное обеспечение</a>
+        <a href="/#benefits">Преимущества</a>
+        <a href="/#support-info">Поддержка</a>
+    </nav>
+    <div class="top-actions">
+        {% if user %}
+            <a class="nav-link" href="/account">Личный кабинет</a>
+                <form method="post" action="/logout" class="inline">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                        <button class="text-button">Выйти</button>
+                </form>
+        {% else %}
+            <a class="nav-link" href="/login">Войти</a>
+                <a class="button button-small" href="/register">Регистрация</a>
+        {% endif %}
+    </div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>
+<div class="footer-inner">
+    <div>
+        <b>WinCut</b>
+            <p>Информация о лицензировании программного обеспечения.</p>
+        </div>
+        <div class="footer-note">Пожизненное лицензирование программного обеспечения осуществляется в рамках 1280 ГК РФ, Указа Президента РФ № 322 от 27.05.2022</div></div></footer></body></html>

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Заказ №{{ order.id }}{% endblock %}
+{% block content %}
+<section class="form-wrap narrow">
+  <div class="eyebrow">ORDER DETAILS</div>
+  <h1>Заказ №{{ order.id }}</h1>
+
+  {% if error %}<div class="notice" style="border-color:#c0392b;color:#c0392b">{{ error }}</div>{% endif %}
+  {% if success %}<div class="notice" style="border-color:#1e7e34;color:#1e7e34">{{ success }}</div>{% endif %}
+
+  <div class="panel">
+    <div class="row"><b>Версия</b><span>{{ order.version.name }}</span></div>
+    <div class="row"><b>Сумма (EUR)</b><span>{{ "%.2f"|format(order.amount) }}</span></div>
+    <div class="row"><b>Статус</b><span class="pill">{{ order.status }}</span></div>
+    {% if order.machine_details %}
+    <div class="row"><b>Оборудование</b><span>{{ order.machine_details }}</span></div>
+    {% endif %}
+  </div>
+
+  {% if order.status in ['pending_payment', 'payment_submitted'] %}
+  <div class="panel" style="margin-top:1.25rem">
+    <h2>Оплата Bitcoin</h2>
+    <p>
+      Переведите средства на <b>уникальный адрес этого заказа</b>.
+      После поступления BlockCypher автоматически перешлёт их на кошелёк продавца.
+      {% if order.btc_amount %}Оплатите <b>точную</b> сумму в BTC.{% endif %}
+    </p>
+
+    <div class="row" style="align-items:flex-start;gap:1.25rem;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px">
+        <b>Адрес для оплаты (input)</b><br>
+        {% if btc_address %}
+        <code id="btcAddress" style="word-break:break-all;font-family:monospace">{{ btc_address }}</code>
+        <button type="button" class="button button-small" style="margin-left:8px"
+                onclick="navigator.clipboard.writeText(document.getElementById('btcAddress').innerText)">
+          Копировать
+        </button>
+        {% else %}
+        <span class="muted">Адрес не создан (ошибка BlockCypher). Создайте заказ заново или обратитесь в поддержку.</span>
+        {% endif %}
+
+        {% if order.btc_amount %}
+        <div style="margin-top:12px">
+          <b>Сумма</b>:
+          <code id="btcAmount" style="font-family:monospace;font-size:1.1em">{{ order.btc_amount }} BTC</code>
+          <button type="button" class="button button-small" style="margin-left:8px"
+                  onclick="navigator.clipboard.writeText('{{ order.btc_amount }}')">
+            Копировать сумму
+          </button>
+        </div>
+        {% else %}
+        <p class="muted" style="margin-top:8px">
+          Задайте <code>BTC_FIXED_RATE_EUR</code> в .env, чтобы показывать точную сумму в BTC
+          (эквивалент {{ "%.2f"|format(order.amount) }} EUR).
+        </p>
+        {% endif %}
+      </div>
+
+      {% if btc_uri %}
+      <div style="text-align:center">
+        <img alt="Bitcoin QR" width="200" height="200"
+             src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data={{ btc_uri|urlencode }}"
+             style="border:1px solid #dce4ea;background:#fff;display:block">
+        <div class="muted" style="font-size:11px;margin-top:4px">BIP-21 QR</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <p class="muted" style="margin-top:1rem">
+      После отправки нажмите «Проверить оплату» — сайт запросит баланс адреса у BlockCypher.
+      {% if order.btc_address %}
+      Адрес в эксплорере:
+      <a href="https://mempool.space/address/{{ order.btc_address }}" target="_blank" rel="noopener">mempool.space</a>
+      {% endif %}
+    </p>
+
+    <form method="post" action="/orders/{{ order.id }}/check-payment" style="margin:1rem 0">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="button" type="submit">Проверить оплату</button>
+    </form>
+
+    {% if order.btc_txid %}
+    <div class="notice">
+      TXID: <code style="word-break:break-all">{{ order.btc_txid }}</code><br>
+      <a href="https://mempool.space/tx/{{ order.btc_txid }}" target="_blank" rel="noopener">mempool.space</a> ·
+      <a href="https://blockstream.info/tx/{{ order.btc_txid }}" target="_blank" rel="noopener">blockstream.info</a>
+    </div>
+    {% endif %}
+
+    <details style="margin-top:1rem">
+      <summary class="muted">Указать TXID вручную</summary>
+      <form method="post" action="/orders/{{ order.id }}/txid" class="form-card" style="margin-top:0.75rem">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>TXID
+          <input name="btc_txid" required minlength="8" maxlength="120"
+                 value="{{ order.btc_txid }}" placeholder="64 hex-символа">
+        </label>
+        <label>Комментарий
+          <textarea name="payment_note" rows="2" maxlength="500">{{ order.payment_note }}</textarea>
+        </label>
+        <button class="button button-small">Сохранить TXID</button>
+      </form>
+    </details>
+  </div>
+  {% elif order.status == 'paid' %}
+  <div class="notice">Оплата подтверждена. Ожидается выдача лицензии администратором.</div>
+  {% elif order.status == 'fulfilled' %}
+  <div class="notice" style="border-color:#1e7e34;color:#1e7e34">Заказ выполнен. Лицензия в личном кабинете.</div>
+  {% endif %}
+
+  <p style="margin-top:1.5rem"><a href="/account">← В личный кабинет</a></p>
+</section>
+{% endblock %}

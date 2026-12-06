@@ -1,0 +1,130 @@
+{% extends "base.html" %}{% block title %}WinCut — лицензия для производства{% endblock %}{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <div class="eyebrow">SOFTWARE FOR PANEL SIZING</div>
+        <h1>Точность процесса.<br>
+            <em>Контроль производства.</em>
+        </h1>
+        <p class="lead">Лицензии ПО WinCut для предприятий, использующих форматно-раскроечное оборудование SCM GROUP.</p>
+        <div class="hero-actions">
+            <a class="button" href="{{ '/purchase' if user else '/access' }}">Купить лицензию <span>↗</span>
+            </a>
+            <a class="button button-ghost" href="#software">Узнать о решении</a>
+        </div>
+            <div class="hero-meta">
+            <span>Лицензии по версиям ПО</span>
+            <span>Персональный кабинет</span>
+            <span>Техническая поддержка</span>
+            </div>
+    </div>
+    <div class="hero-visual">
+    <img
+        src="/static/wincut.png"
+        alt="WinCut SCM Group"
+        class="hero-image"
+        loading="eager"
+        width="801"
+        height="600"
+    >
+    </div>
+
+
+
+</section>
+<section class="ticker">
+    <span>WINCUT</span>
+    <span>LICENSE MANAGEMENT</span>
+    <span>SCM GROUP MACHINERY</span>
+    <span>TECHNICAL SUPPORT</span>
+</section>
+<section class="section" id="software">
+    <div class="section-head">
+        <div>
+            <div class="eyebrow">THE SOFTWARE</div>
+            <h2>Лицензионные решения<br>ПО WinCut и аналогов</h2>
+        </div>
+        <p>ПО Win Cut предназначена для управления процессом раскроя: от создания программ до их выполнения, с графической информацией для оператора через интерфейс, связанный с PLC станка.</p>
+    </div>
+    <div class="feature-grid" id="benefits">
+        <article>
+            <b>01</b>
+                <h3>Подготовительные работы</h3>
+                <p>Предоставление дистрибутива ПО с указанием необходимого функционала.</p>
+        </article>
+        <article>
+            <b>02</b>
+            <h3>Лицензирование ПО</h3>
+            <p>Проведение работ по лицензированию ПО с включением требуемого функционала оборудования.</p>
+        </article>
+        <article>
+            <b>03</b>
+            <h3>Лицензионный учёт</h3>
+            <p>Информация о заказах и приобретённых лицензиях хранится в личном кабинете.</p>
+        </article>
+    </div>
+</section>
+<section class="video-section">
+    <div class="video-copy">
+        <div class="eyebrow">УБЕДИТЕСЬ САМИ</div>
+            <h2>WinCut 5.4.3 в рабочем процессе <br>
+            с пожизненной лицензией</h2>
+            <p>Посмотрите демонстрацию работы ПО WinCut 5.4.3 без лицензии и с пожизненной лицензией.</p>
+            
+        </div>
+        <div class="video-frame">
+            <video
+                id="wincutVideo"
+                controls
+                playsinline
+                preload="metadata"
+                poster="/static/wincut.png"
+                width="1280"
+            >
+            <source src="/static/input.mp4" type="video/mp4">
+            Ваш браузер не поддерживает воспроизведение видео HTML5.
+            </video>
+        </div>
+
+</section>
+<section class="section reviews">
+    <div class="section-head">
+        <div>
+            <div class="eyebrow">CUSTOMER EXPERIENCE</div>
+                <h2>Отзывы покупателей</h2>
+            </div>
+            <div class="slider-controls">
+                <button type="button" id="prev">←</button>
+                <button type="button" id="next">→</button>
+            </div>
+        </div>
+        <div class="review-window">
+            <div class="review-track" id="reviewTrack">
+            {% for title, body, author in reviews %}
+                <article class="review-card">
+                    <div class="stars">★★★★★</div>
+                        <h3>{{ title }}</h3>
+                            <p>{{ body }}</p>
+                                <small>{{ author }}</small>
+                </article>
+            {% endfor %}
+            </div>
+        </div>
+</section>
+<section class="cta">
+    <div>
+        <div class="eyebrow">LICENSE REQUEST</div>
+            <h2>Подберите лицензию<br>для вашей версии WinCut</h2>
+                <p>Перед оформлением заказа можно уточнить совместимость версии и условия лицензирования.</p>
+    </div>
+    <a class="button button-light" href="{{ '/purchase' if user else '/access' }}">Купить лицензию <span>↗</span>
+    </a>
+</section>
+<section class="section support-strip" id="support-info">
+    <div>
+        <div class="eyebrow">CUSTOMER CARE</div>
+            <h2>Поддержка после покупки</h2>
+                <p>Создавайте обращения, отслеживайте статус рассмотрения и получайте ответы специалистов в личном кабинете.</p>
+    </div>
+    <a class="button button-ghost-dark" href="{{ '/support' if user else '/access' }}">Перейти к поддержке</a>
+</section>
+<script src="/static/site.js"></script>{% endblock %}

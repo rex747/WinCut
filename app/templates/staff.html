@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Панель оператора{% endblock %}
+{% block content %}
+<section class="dashboard">
+  <div class="eyebrow">STAFF CONSOLE</div>
+  <h1>Панель оператора</h1>
+  <div class="panel">
+    <h2>Заказы</h2>
+    {% for o in orders %}
+    <div class="row" style="flex-wrap:wrap;gap:.5rem 1rem;align-items:flex-start">
+      <div style="flex:1;min-width:220px">
+        <b>Заказ #{{ o.id }} · {{ o.user.email }} · {{ o.version.name }}</b>
+        <small>{{ o.status }} / {{ "%.2f"|format(o.amount) }} EUR
+          {% if o.btc_amount %} / {{ o.btc_amount }} BTC{% endif %}
+        </small>
+        {% if o.btc_txid %}
+        <div><small>TXID: <code style="word-break:break-all">{{ o.btc_txid }}</code></small></div>
+        <div><small>
+          Проверить:
+          <a href="https://mempool.space/tx/{{ o.btc_txid }}" target="_blank" rel="noopener">mempool.space</a> ·
+          <a href="https://blockstream.info/tx/{{ o.btc_txid }}" target="_blank" rel="noopener">blockstream.info</a>
+        </small></div>
+        {% endif %}
+        {% if o.btc_address %}
+        <div><small>Адрес: <code style="word-break:break-all">{{ o.btc_address }}</code></small></div>
+        {% endif %}
+        {% if o.machine_details %}<div><small>Оборудование: {{ o.machine_details }}</small></div>{% endif %}
+        {% if o.payment_note %}<div><small>Комментарий: {{ o.payment_note }}</small></div>{% endif %}
+      </div>
+      {% if o.status in ['pending_payment', 'payment_submitted'] %}
+      <form method="post" action="/staff/order/{{ o.id }}/mark-paid">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="button button-small"
+                title="Только после проверки TXID в блокчейне">Подтвердить оплату</button>
+      </form>
+      {% elif o.status == 'paid' %}
+      <form method="post" action="/staff/order/{{ o.id }}/issue">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="button button-small">Выдать лицензию</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <p>Заказов нет.</p>
+    {% endfor %}
+  </div>
+  <div class="panel">
+    <h2>Обращения</h2>
+    {% for t in tickets %}
+    <form method="post" action="/staff/ticket/{{ t.id }}" class="staff-ticket">
+      <b>#{{ t.id }} · {{ t.subject }} · {{ t.user.email }}</b>
+      <p>{{ t.message }}</p>
+      <select name="status">
+        <option value="open" {% if t.status=='open' %}selected{% endif %}>Открыто</option>
+        <option value="in_progress" {% if t.status=='in_progress' %}selected{% endif %}>В работе</option>
+        <option value="answered" {% if t.status=='answered' %}selected{% endif %}>Отвечено</option>
+        <option value="closed" {% if t.status=='closed' %}selected{% endif %}>Закрыто</option>
+      </select>
+      <textarea name="response_text" rows="3">{{ t.staff_response }}</textarea>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="button button-small">Сохранить ответ</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

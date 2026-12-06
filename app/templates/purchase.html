@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Покупка лицензии{% endblock %}
+{% block content %}
+<section class="form-wrap">
+  <div class="eyebrow">LICENSE ORDER</div>
+  <h1>Оформление лицензии</h1>
+  <p>Выберите версию программного обеспечения. Перед оплатой необходимо подтвердить совместимость и право поставки лицензии.</p>
+  {% if not btc_configured %}
+  <div class="notice" style="border-color:#c0392b;color:#c0392b">
+    Оплата Bitcoin на сервере ещё не настроена (переменная BTC_ADDRESS). Создание заказа временно недоступно.
+  </div>
+  {% endif %}
+  <form method="post" class="form-card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Версия ПО
+      <select name="version_id" required>
+        {% for v in versions %}
+        <option value="{{ v.id }}">{{ v.name }} — {{ "%.2f"|format(v.price) }} EUR</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Оборудование / примечание
+      <textarea name="machine_details" rows="4" placeholder="Модель станка, версия ПО, серийные данные при необходимости"></textarea>
+    </label>
+    <div class="notice">
+      После создания заказа откроется страница с адресом Bitcoin-кошелька для оплаты.
+      Лицензия выдаётся только после подтверждения поступления средств администратором.
+    </div>
+    <button class="button" {% if not btc_configured %}disabled{% endif %}>Создать заказ и перейти к оплате ↗</button>
+  </form>
+</section>
+{% endblock %}
