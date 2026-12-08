@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from decimal import Decimal
-from sqlalchemy import String, Text, DateTime, ForeignKey, Numeric, Boolean
+from sqlalchemy import String, Text, DateTime, ForeignKey, Numeric, Boolean, BigInteger
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
@@ -30,6 +30,10 @@ class SoftwareVersion(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     is_available: Mapped[bool] = mapped_column(Boolean, default=True)
+    family: Mapped[str] = mapped_column(String(40), default="WinCut")
+    sort_order: Mapped[int] = mapped_column(default=100)
+    release_year: Mapped[str] = mapped_column(String(20), default="")
+    machines: Mapped[str] = mapped_column(String(255), default="")
 
 
 class Order(Base):
@@ -75,3 +79,70 @@ class SupportTicket(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     user = relationship("User", back_populates="tickets")
+
+class Distribution(Base):
+    __tablename__ = "distributions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version_id: Mapped[int] = mapped_column(ForeignKey("software_versions.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))          # оригинальное имя
+    stored_name: Mapped[str] = mapped_column(String(64), unique=True)  # uuid.ext на диске
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    download_count: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    version = relationship("SoftwareVersion")
+
+class UploadSession(Base):
+    __tablename__ = "upload_sessions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    total_size: Mapped[int] = mapped_column(BigInteger)
+    received: Mapped[int] = mapped_column(BigInteger, default=0)
+    version_id: Mapped[int] = mapped_column(ForeignKey("software_versions.id"))
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class DownloadLog(Base):
+    __tablename__ = "download_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    distribution_id: Mapped[int] = mapped_column(ForeignKey("distributions.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class MarketingCampaign(Base):
+    __tablename__ = "marketing_campaigns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    topic: Mapped[str] = mapped_column(String(255))
+    brief: Mapped[str] = mapped_column(Text, default="")
+    lang: Mapped[str] = mapped_column(String(8), default="ru")
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    posts = relationship("MarketingPost", back_populates="campaign")
+
+class MarketingMedia(Base):
+    __tablename__ = "marketing_media"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    original_name: Mapped[str] = mapped_column(String(255))
+    stored_name: Mapped[str] = mapped_column(String(64), unique=True)
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class MarketingPost(Base):
+    __tablename__ = "marketing_posts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("marketing_campaigns.id"), index=True)
+    network: Mapped[str] = mapped_column(String(20), index=True)   # vk/ok/facebook/instagram/reddit/x/tiktok
+    title: Mapped[str] = mapped_column(String(300), default="")
+    text: Mapped[str] = mapped_column(Text)
+    hashtags: Mapped[str] = mapped_column(String(400), default="")
+    media_id: Mapped[int | None] = mapped_column(ForeignKey("marketing_media.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)
+    external_id: Mapped[str] = mapped_column(String(190), default="")
+    url: Mapped[str] = mapped_column(String(500), default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    campaign = relationship("MarketingCampaign", back_populates="posts")
+    media = relationship("MarketingMedia")

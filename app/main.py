@@ -6,6 +6,14 @@ from urllib.parse import quote, urlencode
 
 from dotenv import load_dotenv, find_dotenv
 
+from .catalog import seed_catalog
+from . import mailer
+from .uploads import router as uploads_router
+from .downloads import router as downloads_router
+from .marketing.router import router as marketing_router
+
+from .schema_patch import ensure_schema
+
 # Explicitly load .env before touching os.getenv
 load_dotenv(find_dotenv(usecwd=True))
 
@@ -90,19 +98,10 @@ async def lifespan(app: FastAPI):
         ) from exc
 
     Base.metadata.create_all(bind=engine)
+    ensure_schema()
     with SessionLocal() as db:
-        if db.scalar(select(SoftwareVersion).limit(1)) is None:
-            db.add_all([
-                SoftwareVersion(name="WinCut 12",
-                    description="Лицензия для указанной версии ПО. Совместимость уточняется перед оформлением.",
-                    price=Decimal("1200.00")),
-                SoftwareVersion(name="WinCut Plus",
-                    description="Лицензия для указанной редакции ПО. Совместимость уточняется перед оформлением.",
-                    price=Decimal("1800.00")),
-                SoftwareVersion(name="Последующая версия",
-                    description="Запрос на лицензию для более новой версии — после проверки доступности.",
-                    price=Decimal("900.00")),
-            ])
+        seed_catalog(db)
+
         admin_email = os.getenv("ADMIN_EMAIL")
         admin_password = os.getenv("ADMIN_PASSWORD")
         if (admin_email and admin_password and
@@ -110,6 +109,8 @@ async def lifespan(app: FastAPI):
             db.add(User(email=admin_email.lower(), full_name="Администратор",
                         password_hash=hash_password(admin_password), role="admin"))
         db.commit()
+        mailer.start()
+
     yield
 
 
@@ -123,6 +124,10 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+app.include_router(uploads_router)
+app.include_router(downloads_router)
+app.include_router(marketing_router)
 
 
 def current_user(request: Request, db: Session) -> User | None:
@@ -162,8 +167,8 @@ def page(request: Request, name: str, **context):
 def home(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     versions = db.scalars(
-        select(SoftwareVersion).where(SoftwareVersion.is_available.is_(True))
-    ).all()
+    select(SoftwareVersion).where(SoftwareVersion.is_available.is_(True))
+    .order_by(SoftwareVersion.family, SoftwareVersion.sort_order)).all()
     reviews = [
         ("Опыт покупки. Владимир.",
          "Наше производство приобрело лицензию на ПО WinCut, после чего, станки получили полный функционал без ограничений.",
@@ -220,6 +225,7 @@ def register(request: Request, db: Session = Depends(get_db),
     request.session.clear()
     request.session["user_id"] = user.id
     safe_next = next if next.startswith("/") and not next.startswith("//") else "/account"
+    mailer.notify("Новый клиент", f"{user.email} · {user.full_name}")
     return RedirectResponse(safe_next, status_code=303)
 
 
@@ -317,8 +323,8 @@ def profile_update(request: Request, db: Session = Depends(get_db),
 def purchase_page(request: Request, db: Session = Depends(get_db)):
     user = require_user(request, db)
     versions = db.scalars(
-        select(SoftwareVersion).where(SoftwareVersion.is_available.is_(True))
-    ).all()
+    select(SoftwareVersion).where(SoftwareVersion.is_available.is_(True))
+    .order_by(SoftwareVersion.family, SoftwareVersion.sort_order)).all()
     return templates.TemplateResponse(request=request, name="purchase.html", context={
         "request": request, "user": user, "csrf": csrf_token(request),
         "versions": versions, "error": None, "btc_configured": bool(BTC_ADDRESS),
@@ -343,7 +349,10 @@ def purchase(request: Request, db: Session = Depends(get_db),
                   status="pending_payment",
                   machine_details=(machine_details or "").strip(),
                   btc_amount=btc_amt, btc_address=BTC_ADDRESS)
-    db.add(order); db.commit(); db.refresh(order)
+    db.add(order);
+    db.commit();
+    db.refresh(order)
+    mailer.notify(f"Новый заказ #{order.id}", f"{user.email}\n{version.name}\n{amount} EUR\nBTC: {btc_amt or 'по курсу'}\nОборудование: {order.machine_details}")
     return RedirectResponse(f"/orders/{order.id}", status_code=303)
 
 
@@ -391,6 +400,7 @@ def submit_txid(order_id: int, request: Request, db: Session = Depends(get_db),
     order.payment_note = (payment_note or "").strip()
     order.status = "payment_submitted"
     db.commit()
+    mailer.notify(f"TXID по заказу #{order.id}", f"{user.email}\nTXID: {txid}\nПроверка: https://mempool.space/tx/{txid}")
     return RedirectResponse(f"/orders/{order.id}?saved=1", status_code=303)
 
 
@@ -419,6 +429,7 @@ def support_create(request: Request, db: Session = Depends(get_db),
         raise HTTPException(400, "Заполните тему и подробное описание обращения.")
     db.add(SupportTicket(user_id=user.id, subject=subject.strip(), message=message.strip()))
     db.commit()
+    mailer.notify("Новое обращение в поддержку", f"{user.email}\n{subject}\n{message}")
     return RedirectResponse("/support", status_code=303)
 
 
@@ -473,6 +484,7 @@ def mark_order_paid(order_id: int, request: Request, db: Session = Depends(get_d
     # Operator MUST verify the BTC payment in a block explorer BEFORE clicking this.
     order.status = "paid"
     db.commit()
+    mailer.notify(f"Оплата подтверждена #{order.id}", f"Админ: {user.email}")
     return RedirectResponse("/staff", status_code=303)
 
 
@@ -495,6 +507,7 @@ def issue_license(order_id: int, request: Request, db: Session = Depends(get_db)
                        license_code="WC-" + secrets.token_urlsafe(24)))
     order.status = "fulfilled"
     db.commit()
+    mailer.notify(f"Лицензия выдана #{order.id}", f"Клиент ID {order.user_id}, версия ID {order.version_id}")
     return RedirectResponse("/staff", status_code=303)
 
 
