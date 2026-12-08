@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Загрузки{% endblock %}{% block content %}
+<section class="dashboard">
+  <div class="eyebrow">DOWNLOADS</div><h1>Дистрибутивы ваших версий</h1>
+  <div class="panel">
+    {% for d in dists %}
+    <div class="row">
+      <div style="flex:1"><b>{{ d.filename }}</b>
+        <small>{{ d.version.name }} · {{ "%.1f"|format(d.size_bytes/1048576) }} МБ</small>
+        <small>SHA-256: <code style="word-break:break-all">{{ d.sha256 }}</code></small></div>
+      <a class="button button-small" href="/downloads/{{ d.id }}">Скачать</a>
+    </div>
+    {% else %}<p>Для ваших версий пока нет дистрибутивов. Оформите лицензию в разделе «Покупка».</p>{% endfor %}
+  </div>
+</section>{% endblock %}

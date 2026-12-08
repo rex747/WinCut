@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% block title %}Маркетинг · Mistral{% endblock %}{% block content %}
+<section class="dashboard">
+  <div class="eyebrow">AI MARKETING · MISTRAL</div><h1>Рекламные посты</h1>
+  {% if not mistral_ready %}<div class="notice">MISTRAL_API_KEY не задан.</div>{% endif %}
+  <div class="panel">
+    <h2>Новая кампания</h2>
+    <form method="post" action="/staff/marketing/generate" class="form-card">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Тема <input name="topic" required maxlength="255"></label>
+      <label>Бриф <textarea name="brief" rows="3"></textarea></label>
+      <label>Язык <select name="lang"><option value="ru">RU</option><option value="en">EN</option></select></label>
+      <fieldset><legend>Сети</legend>
+        {% for n in networks %}<label style="display:inline;margin-right:1em">
+          <input type="checkbox" name="networks" value="{{ n }}"> {{ n }}</label>{% endfor %}
+      </fieldset>
+      <button class="button" {% if not mistral_ready %}disabled{% endif %}>Сгенерировать черновики (Mistral)</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Медиатека (видео для Reels/TikTok, ≤512 МБ)</h2>
+    <form method="post" action="/staff/marketing/media" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".mp4,.mov,.jpg,.png,.webm" required>
+      <button class="button button-small">Загрузить</button>
+    </form>
+    {% for m in media %}<div><small>#{{ m.id }} · {{ m.original_name }} · {{ "%.1f"|format(m.size_bytes/1048576) }} МБ</small></div>{% endfor %}
+  </div>
+  {% for c in campaigns %}
+  <div class="panel">
+    <h2>Кампания #{{ c.id }} · {{ c.topic }}</h2>
+    {% for p in c.posts %}
+    <form method="post" action="/staff/marketing/post/{{ p.id }}/save" class="staff-ticket">
+      <b>{{ p.network }} · {{ p.status }}</b>
+      {% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">Пост ↗</a>{% endif %}
+      {% if p.error %}<div class="notice" style="border-color:#c0392b">{{ p.error }}</div>{% endif %}
+      <input name="title" value="{{ p.title }}" placeholder="Заголовок (Reddit)">
+      <textarea name="text" rows="5">{{ p.text }}</textarea>
+      <input name="hashtags" value="{{ p.hashtags }}" placeholder="хэштеги через пробел">
+      <select name="media_id"><option value="">Без медиа</option>
+        {% for m in media %}<option value="{{ m.id }}" {% if p.media_id==m.id %}selected{% endif %}>#{{ m.id }} {{ m.original_name }}</option>{% endfor %}
+      </select>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="button button-small">Сохранить</button>
+    </form>
+    {% if p.status in ['draft','failed'] %}
+    <div class="row" style="gap:.5rem">
+      <form method="post" action="/staff/marketing/post/{{ p.id }}/publish">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-small">Опубликовать</button></form>
+      <form method="post" action="/staff/marketing/post/{{ p.id }}/reject">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-small">Отклонить</button></form>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>{% endblock %}

@@ -14,10 +14,14 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Версия ПО
       <select name="version_id" required>
-        {% for v in versions %}
-        <option value="{{ v.id }}">{{ v.name }} — {{ "%.2f"|format(v.price) }} EUR</option>
-        {% endfor %}
-      </select>
+  {% for family, items in versions|groupby("family") %}
+  <optgroup label="{{ family }}">
+    {% for v in items %}
+    <option value="{{ v.id }}">{{ v.name }}{% if v.release_year %} ({{ v.release_year }}){% endif %} — {{ "%.2f"|format(v.price) }} EUR</option>
+    {% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>
     </label>
     <label>Оборудование / примечание
       <textarea name="machine_details" rows="4" placeholder="Модель станка, версия ПО, серийные данные при необходимости"></textarea>

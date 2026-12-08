@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Приватное хранилище{% endblock %}{% block content %}
+<section class="dashboard">
+  <div class="eyebrow">PRIVATE STORAGE · ADMIN ONLY</div>
+  <h1>Дистрибутивы WinCut</h1>
+  <div class="panel">
+    <h2>Загрузка (до {{ max_gb }} ГБ, любой формат, с докачкой)</h2>
+    <form id="uploadForm" class="form-card" data-csrf="{{ csrf }}" data-chunk="{{ chunk_mb }}">
+      <label>Версия ПО
+        <select id="upVersion" required>
+          {% for v in versions %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+        </select></label>
+      <label>Файл дистрибутива <input type="file" id="upFile" required></label>
+      <label>Примечание <input type="text" id="upNotes" maxlength="500"></label>
+      <button class="button" id="upBtn">Загрузить в приватную область</button>
+      <progress id="upProgress" max="100" value="0" style="width:100%;display:none"></progress>
+      <div id="upStatus" class="notice" style="display:none"></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Хранилище</h2>
+    {% for d in dists %}
+    <div class="row" style="flex-wrap:wrap;gap:.5rem">
+      <div style="flex:1;min-width:220px">
+        <b>{{ d.filename }}</b>
+        <small>{{ d.version.name }} · {{ "%.1f"|format(d.size_bytes/1048576) }} МБ · скачиваний: {{ d.download_count }}</small>
+        <small>SHA-256: <code style="word-break:break-all">{{ d.sha256 }}</code></small>
+      </div>
+      <a class="button button-small" href="/downloads/{{ d.id }}">Скачать</a>
+      <form method="post" action="/staff/distributions/{{ d.id }}/delete" onsubmit="return confirm('Удалить файл?')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-small">Удалить</button>
+      </form>
+    </div>
+    {% else %}<p>Файлов нет.</p>{% endfor %}
+  </div>
+</section>
+<script src="/static/upload.js"></script>
+{% endblock %}

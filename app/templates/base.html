@@ -16,6 +16,10 @@
         <a href="/#software">Программное обеспечение</a>
         <a href="/#benefits">Преимущества</a>
         <a href="/#support-info">Поддержка</a>
+        <a href="/downloads">Загрузки</a>
+{% if user and user.role == 'admin' %}
+  <a href="/staff">Оператор</a> <a href="/staff/uploads">Хранилище</a> <a href="/staff/marketing">Маркетинг</a>
+{% endif %}
     </nav>
     <div class="top-actions">
         {% if user %}

@@ -1,2 +1,44 @@
-{% extends "base.html" %}{% block title %}Личный кабинет{% endblock %}{% block content %}<section class="dashboard"><div class="eyebrow">CUSTOMER PORTAL</div><h1>Здравствуйте, {{ user.full_name }}</h1><p class="muted">Управление лицензиями, заказами и обращениями.</p><div class="dash-actions"><a class="button" href="/purchase">Купить лицензию ↗</a><a class="button button-ghost-dark" href="/support">Новое обращение</a><a class="button button-ghost-dark" href="/profile">Профиль</a>{% if user.role == 'admin' %}<a class="button button-ghost-dark" href="/staff">Панель оператора</a>{% endif %}</div>
-<div class="dash-grid"><section class="panel"><h2>Мои лицензии</h2>{% for l in licenses %}<div class="row"><div><b>{{ l.version.name }}</b><small>{{ l.license_code }}</small></div><span class="pill">{{ l.status }}</span></div>{% else %}<p class="muted">Приобретённых лицензий пока нет.</p>{% endfor %}</section><section class="panel"><h2>Мои заказы</h2>{% for o in orders %}<div class="row"><div><b>Заказ №{{ o.id }} · {{ o.version.name }}</b><small>{{ o.created_at.strftime('%d.%m.%Y') }}</small></div><a href="/orders/{{ o.id }}">Открыть →</a></div>{% else %}<p class="muted">Заказов пока нет.</p>{% endfor %}</section><section class="panel wide"><h2>Обращения в поддержку</h2>{% for t in tickets %}<div class="ticket-row"><div><b>#{{ t.id }} · {{ t.subject }}</b><p>{{ t.message }}</p>{% if t.staff_response %}<blockquote>{{ t.staff_response }}</blockquote>{% endif %}</div><span class="pill">{{ t.status }}</span></div>{% else %}<p class="muted">Обращений пока нет.</p>{% endfor %}<a href="/support">Открыть поддержку →</a></section></div></section>{% endblock %}
+{% extends "base.html" %}{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<section class="dashboard">
+    <div class="eyebrow">CUSTOMER PORTAL</div>
+        <h1>Здравствуйте, {{ user.full_name }}</h1>
+            <p class="muted">Управление лицензиями, заказами и обращениями.</p>
+                <div class="dash-actions">
+                    <a class="button" href="/purchase">Купить лицензию ↗</a>
+                    <a class="button button-ghost-dark" href="/support">Новое обращение</a>
+                    <a class="button button-ghost-dark" href="/profile">Профиль</a>
+                    {% if user.role == 'admin' %}
+                    <a class="button button-ghost-dark" href="/staff">Панель оператора</a>
+                    {% endif %}
+                    <a href="/downloads">Загрузки</a>
+                    {% if user and user.role == 'admin' %}
+                    <a href="/staff">Оператор</a> 
+                    <a href="/staff/uploads">Хранилище</a> 
+                    <a href="/staff/marketing">Маркетинг</a>
+                    {% endif %}
+                </div>
+                <div class="dash-grid">
+                    <section class="panel">
+                        <h2>Мои лицензии</h2>
+                            {% for l in licenses %}
+                                <div class="row">
+                                    <div>
+                                        <b>{{ l.version.name }}</b>
+                                        <small>{{ l.license_code }}</small>
+                                    </div>
+                                    <span class="pill">{{ l.status }}</span>
+                                </div>
+                                {% else %}
+                                <p class="muted">Приобретённых лицензий пока нет.</p>
+                            {% endfor %}
+                    </section>
+                    <section class="panel">
+                    <h2>Мои заказы</h2>
+                    {% for o in orders %}
+                    <div class="row">
+                        <div>
+                            <b>Заказ №{{ o.id }} · {{ o.version.name }}</b>
+                            <small>{{ o.created_at.strftime('%d.%m.%Y') }}</small>
+                        </div>
+                        <a href="/orders/{{ o.id }}">Открыть →</a></div>{% else %}<p class="muted">Заказов пока нет.</p>{% endfor %}</section><section class="panel wide"><h2>Обращения в поддержку</h2>{% for t in tickets %}<div class="ticket-row"><div><b>#{{ t.id }} · {{ t.subject }}</b><p>{{ t.message }}</p>{% if t.staff_response %}<blockquote>{{ t.staff_response }}</blockquote>{% endif %}</div><span class="pill">{{ t.status }}</span></div>{% else %}<p class="muted">Обращений пока нет.</p>{% endfor %}<a href="/support">Открыть поддержку →</a></section></div></section>{% endblock %}
